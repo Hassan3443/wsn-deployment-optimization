@@ -1,82 +1,87 @@
-"""Full experiment (member 5): GA vs Memetic over 10 independent seeds.
+"""Experiments (member 5). Resumable: every finished run is stored in
+experiments/results.json (with the configuration it ran under), so the script
+can be stopped and restarted; it only runs what is missing.
 
-Resumable: every finished (algorithm, seed) run is appended to
-experiments/results.json, so the script can be stopped and restarted; it only
-runs the pairs that are still missing. When all 20 runs exist it prints the
-stats table and writes the plots.
+Terrain A (main): GA, MA, GA with random init, MA with random init, MA with
+unguided (random-target) local search, random search (30 seeds each, random search 20), plus the
+deterministic greedy placement.  Terrains B and C: GA and MA,
+5 seeds each, plus greedy.
+All algorithms get the same budget of fitness evaluations (wsn/config.py).
 
-Settings: population 30, 150 generations, same terrain and budget for both.
+Usage:  python experiments/run_experiments.py      then   python experiments/analyze.py
 """
-import sys, os, json, pickle
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import numpy as np
-from main import build
+import sys, os, json, pickle, time
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from wsn import config as C
+from wsn.terrain import TERRAINS
+from wsn.model import WSNModel
 from wsn.ga import GA
 from wsn.ma import make_ma_class
-from wsn.plots import plot_deployment, plot_convergence
+from wsn.baselines import RandomSearch, greedy_placement
 
-SEEDS = list(range(10))
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results.json")
-BEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "best.pkl")
+RS_SEEDS = 20    # random search is slow (60 active sensors per evaluation), so 20 seeds
+OUT = os.path.join(HERE, "results.json")
+BEST = os.path.join(HERE, "best.pkl")
+CONFIG = {k: getattr(C, k) for k in dir(C) if k.isupper()}
+
+PLAN = {
+    "A": (C.SEEDS, ["GA", "MA", "GA-rand", "MA-rand", "MA-unguided", "RS"]),
+    "B": (5, ["GA", "MA"]),
+    "C": (5, ["GA", "MA"]),
+}
 
 
-def load():
-    if os.path.exists(OUT):
-        return json.load(open(OUT))
-    return {}
+def make(name, model, seed):
+    kw = dict(budget=C.BUDGET, seed=seed)
+    if name == "GA":
+        return GA(model, **kw)
+    if name == "MA":
+        return make_ma_class(True)(model, **kw)
+    if name == "GA-rand":
+        return GA(model, init="random", **kw)
+    if name == "MA-rand":
+        return make_ma_class(True)(model, init="random", **kw)
+    if name == "MA-unguided":
+        return make_ma_class(False)(model, **kw)
+    return RandomSearch(model, **kw)
 
 
 def main():
-    done = load()
-    model = None
-    MA = make_ma_class()
-    for name, cls in [("GA", GA), ("MA", MA)]:
-        for seed in SEEDS:
-            key = f"{name}-{seed}"
-            if key in done:
-                continue
+    data = json.load(open(OUT)) if os.path.exists(OUT) else {"config": CONFIG, "runs": {}}
+    if data["config"] != CONFIG:
+        sys.exit("results.json was produced with a different configuration; "
+                 "delete it (and best.pkl) to start over.")
+    best = pickle.load(open(BEST, "rb")) if os.path.exists(BEST) else {}
+    for tkey, (n_seeds, algos) in PLAN.items():
+        model = None
+        todo = [(a, s) for a in algos for s in range(RS_SEEDS if a == "RS" else n_seeds) if f"{tkey}/{a}/{s}" not in data["runs"]]
+        todo.append(("greedy", 0)) if f"{tkey}/greedy/0" not in data["runs"] else None
+        for a, s in todo:
             if model is None:
-                model = build()
-            algo = cls(model, pop_size=30, generations=150, seed=seed)
-            best, score, history = algo.run()
-            done[key] = {"fitness": score[0], "coverage": score[1],
-                         "connectivity": score[2], "sensors": score[3],
-                         "history": [h[0] for h in history]}
-            json.dump(done, open(OUT, "w"))
-            pk = {}
-            if os.path.exists(BEST):
-                pk = pickle.load(open(BEST, "rb"))
-            if key not in pk or score[0] > 0:   # keep latest best per key; best-per-algo picked below
-                pk[key] = (best, score)
-                pickle.dump(pk, open(BEST, "wb"))
-            print(f"{key}: fitness {score[0]:.2f} cov {score[1]*100:.2f}% "
-                  f"conn {score[2]*100:.1f}% sensors {score[3]}", flush=True)
-    if len(done) < 2 * len(SEEDS):
-        print(f"partial: {len(done)}/20 runs done")
-        return
-    if model is None:
-        model = build()
-    print("\n=== Results over 10 runs (mean +/- std) ===")
-    print(f"{'algo':4} {'fitness':>18} {'coverage %':>18} {'connected %':>18} {'sensors':>16}")
-    for name in ("GA", "MA"):
-        rows = np.array([[done[f"{name}-{s}"]["fitness"], done[f"{name}-{s}"]["coverage"],
-                          done[f"{name}-{s}"]["connectivity"], done[f"{name}-{s}"]["sensors"]]
-                         for s in SEEDS])
-        m, s = rows.mean(axis=0), rows.std(axis=0)
-        print(f"{name:4} {m[0]:8.2f} +/- {s[0]:6.2f} {m[1]*100:8.2f} +/- {s[1]*100:6.2f} "
-              f"{m[2]*100:8.2f} +/- {s[2]*100:6.2f} {m[3]:6.1f} +/- {s[3]:5.1f}")
-    hist_ga = [[(v, 0, 0, 0) for v in done[f"GA-{s}"]["history"]] for s in SEEDS]
-    hist_ma = [[(v, 0, 0, 0) for v in done[f"MA-{s}"]["history"]] for s in SEEDS]
-    plot_convergence(hist_ga, hist_ma, "images/convergence.png")
-    pk = pickle.load(open(BEST, "rb"))
-    for name in ("GA", "MA"):
-        best_key = max((f"{name}-{s}" for s in SEEDS), key=lambda k: done[k]["fitness"])
-        best, score = pk[best_key]
-        plot_deployment(model, best, f"images/deployment_{name.lower()}.png",
-                        f"Best {name} deployment ({best_key})")
-        print(f"best {name}: {best_key} fitness {score[0]:.2f} cov {score[1]*100:.2f}% "
-              f"conn {score[2]*100:.1f}% sensors {score[3]}")
-    print("plots: images/convergence.png, images/deployment_ga.png, images/deployment_ma.png")
+                t = TERRAINS[tkey]()
+                t.precompute_coverage(C.RS)
+                model = WSNModel(t)
+            key = f"{tkey}/{a}/{s}"
+            if a == "greedy":
+                t0 = time.time()
+                ind = greedy_placement(model)
+                sc = model.fitness(ind)
+                rec = dict(fitness=sc[0], coverage=sc[1], connectivity=sc[2], sensors=sc[3],
+                           evals=0, seconds=time.time() - t0, trace=[], init_best=None)
+            else:
+                algo = make(a, model, s)
+                ind, sc = algo.run()
+                rec = dict(fitness=sc[0], coverage=sc[1], connectivity=sc[2], sensors=sc[3],
+                           evals=algo.evals, seconds=algo.seconds, trace=algo.trace,
+                           init_best=algo.init_best, generations=algo.generations)
+            data["runs"][key] = rec
+            best[key] = (ind.pos[ind.active].tolist(), sc)
+            json.dump(data, open(OUT, "w"))
+            pickle.dump(best, open(BEST, "wb"))
+            print(f"{key}: fitness {sc[0]:.0f} cov {sc[1]*100:.2f}% conn {sc[2]*100:.1f}% "
+                  f"sensors {sc[3]} ({rec['seconds']:.1f}s)", flush=True)
+    print("all runs done")
 
 
 if __name__ == "__main__":

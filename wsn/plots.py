@@ -10,7 +10,7 @@ def plot_deployment(model, ind, path, title):
     t = model.terrain
     fig, ax = plt.subplots(figsize=(7, 7), dpi=130)
     grid = np.ones((t.size, t.size, 3)) * 0.96   # uncovered free cells: light grey
-    model.coverage(ind)
+    model.coverage(ind)   # fills model._scratch from the base-connected sensors
     cov = (model._scratch & model._coverable).reshape(t.size, t.size)
     grid[cov] = (0.83, 0.93, 0.83)               # covered: light green
     grid[t._blocked] = (0.25, 0.25, 0.30)        # obstacles: dark
@@ -42,26 +42,25 @@ def plot_deployment(model, ind, path, title):
     plt.close(fig)
 
 
-def plot_convergence(histories_ga, histories_ma, path):
-    """Mean best-fitness curve over the runs, with a +/-1 std band."""
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4), dpi=130)
-    for ax, (hist, name, color) in zip(axes, [
-            (histories_ga, "GA", "#2563eb"),
-            (histories_ma, "Memetic (GA + local search)", "#dc2626")]):
-        arr = np.array([[h[0] for h in run] for run in hist])
-        mean = arr.mean(axis=0)
-        std = arr.std(axis=0)
-        gens = np.arange(arr.shape[1])
-        ax.plot(gens, mean, color=color, lw=1.8, label="mean best fitness")
-        ax.fill_between(gens, mean - std, mean + std, color=color, alpha=0.15,
-                        label="+/- 1 std")
-        ax.set_title(name, fontsize=10)
-        ax.set_xlabel("generation", fontsize=9)
-        ax.set_ylabel("best fitness", fontsize=9)
-        ax.grid(alpha=0.3)
-        ax.legend(fontsize=8)
-    fig.suptitle("Convergence over 10 independent runs (same terrain and budget)",
-                 fontsize=11)
+def plot_convergence(curves, labels, path, budget):
+    """Mean best fitness so far against fitness evaluations, all algorithms on
+    one axis, +/- 1 std band (ddof=1). curves: name -> array (runs, points)."""
+    colors = {"GA": "#2563eb", "MA": "#dc2626", "GA-rand": "#60a5fa",
+              "MA-rand": "#f87171", "RS": "#6b7280"}
+    fig, ax = plt.subplots(figsize=(8, 4.8), dpi=130)
+    for name, arr in curves.items():
+        n = min(len(r) for r in arr)
+        arr = np.array([r[:n] for r in arr])
+        x = (np.arange(n) + 1) * 50
+        m, sd = arr.mean(axis=0), arr.std(axis=0, ddof=1)
+        ax.plot(x, m, color=colors.get(name), lw=1.8, label=labels[name])
+        ax.fill_between(x, m - sd, m + sd, color=colors.get(name), alpha=0.12)
+    ax.set_xlabel("fitness evaluations")
+    ax.set_ylabel("best fitness so far")
+    ax.set_title(f"Convergence on terrain A, mean +/- 1 std (30 seeds each, random search 20)", fontsize=10)
+    ax.set_ylim(bottom=ax.get_ylim()[0])
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8, loc="lower right")
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)

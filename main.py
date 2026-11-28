@@ -1,42 +1,36 @@
-"""Run one GA and one Memetic run on the default terrain and save the plots.
+"""Run one GA and one Memetic run on terrain A with the shared configuration
+(wsn/config.py) and save the plots next to the experiment results as
+images/single_run_*.png (the experiment's images are never overwritten).
 
 Usage: python main.py [seed]
-For the full experiment (10 seeds, stats table) run experiments/run_experiments.py.
+Full experiment: python experiments/run_experiments.py, then experiments/analyze.py
 """
-import sys
+import os, sys
+from wsn import config as C
 from wsn.terrain import default_terrain
 from wsn.model import WSNModel
 from wsn.ga import GA
 from wsn.ma import make_ma_class
 from wsn.plots import plot_deployment
 
-RS, RC, N_MAX = 10, 15, 60
 
-
-def build():
-    terrain = default_terrain()
-    terrain.precompute_coverage(RS)
-    return WSNModel(terrain, rs=RS, rc=RC, n_max=N_MAX, w_cov=1000.0)
+def build(terrain=None):
+    terrain = terrain or default_terrain()
+    terrain.precompute_coverage(C.RS)
+    return WSNModel(terrain)
 
 
 def main():
     seed = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+    os.makedirs("images", exist_ok=True)
     model = build()
-    MA = make_ma_class()
-    ga = GA(model, seed=seed)
-    best_ga, score_ga, _ = ga.run()
-    print(f"GA   (seed {seed}): fitness {score_ga[0]:.2f}, coverage "
-          f"{score_ga[1]*100:.2f}%, connected {score_ga[2]*100:.1f}%, "
-          f"sensors {score_ga[3]}")
-    plot_deployment(model, best_ga, "images/deployment_ga.png",
-                    "GA deployment")
-    ma = MA(model, seed=seed)
-    best_ma, score_ma, _ = ma.run()
-    print(f"MA   (seed {seed}): fitness {score_ma[0]:.2f}, coverage "
-          f"{score_ma[1]*100:.2f}%, connected {score_ma[2]*100:.1f}%, "
-          f"sensors {score_ma[3]}")
-    plot_deployment(model, best_ma, "images/deployment_ma.png",
-                    "Memetic deployment")
+    for name, cls in (("GA", GA), ("MA", make_ma_class())):
+        algo = cls(model, seed=seed)
+        best, sc = algo.run()
+        print(f"{name} (seed {seed}, {algo.evals} evaluations): fitness {sc[0]:.0f}, "
+              f"coverage {sc[1]*100:.2f}%, connected {sc[2]*100:.1f}%, sensors {sc[3]}")
+        plot_deployment(model, best, f"images/single_run_{name.lower()}.png",
+                        f"{name}, seed {seed}")
 
 
 if __name__ == "__main__":

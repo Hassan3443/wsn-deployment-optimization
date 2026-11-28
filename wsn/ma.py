@@ -1,44 +1,50 @@
 """Memetic algorithm (member 4): the GA plus a local optimisation phase.
 
-After each evolutionary cycle the MA inspects the network and repairs it
+On every LS_EVERY-th offspring the MA inspects the network and repairs it
 directly:
-  * coverage holes: an uncovered cell is found, and the nearest active sensor
-    is nudged a few grid units towards it (or an inactive sensor is switched
-    on at the hole if nothing is near);
-  * isolated subgraphs: for every component that cannot reach the base
-    station, the sensor closest to the base component is nudged towards it, a
-    few grid units at a time, to restore a communication route.
-Each candidate repair is kept only when it improves the fitness (Lamarckian
-evolution: the repaired coordinates go back into the gene pool).
+  * coverage holes: an uncovered cell is chosen at random and the nearest
+    active sensor is nudged a few grid units towards it (or an inactive sensor
+    is switched on at the hole if no active sensor is within 3 * rs);
+  * isolated subgraphs: the sensor that is closest to the base component (or
+    to the base station when no sensor is in its component) is nudged towards
+    it, to restore a communication route.
+A candidate repair costs one fitness evaluation, is kept only when it improves
+the fitness (first improvement), and a kept repair is written back into the
+individual (Lamarckian evolution: the repaired coordinates are inherited).
+Repairs are counted against the same evaluation budget as the GA.
+With guided=False the repair targets are random cells instead (ablation).
 """
 import numpy as np
+from wsn import config as C
 
 
-class MA:  # mixed in by subclassing GA in run scripts (see make_ma)
-    ls_rounds = 8   # candidate repairs per local-search call
+class MA:  # mixed into GA by make_ma_class()
+    ls_rounds = C.LS_ROUNDS
+    guided = True
 
-    def local_search(self, ind):
-        model = self.model
+    def local_search(self, ind, score):
         rng = self.rng
-        best_f = model.fitness(ind)[0]
+        best_f = score[0]
         for _ in range(self.ls_rounds):
             cand = ind.copy()
-            kind = rng.random()
-            if kind < 0.5:
+            if rng.random() < 0.5:
                 self._repair_coverage(cand)
             else:
                 self._repair_connectivity(cand)
-            f = model.fitness(cand)[0]
-            if f > best_f:
-                ind, best_f = cand, f
-        return ind
+            s = self.evaluate(cand)          # raises BudgetExhausted when spent
+            if s[0] > best_f:
+                ind, best_f, score = cand, s[0], s
+        return ind, score
 
-    # ---------------------------------------------------------- coverage holes
     def _repair_coverage(self, ind):
         model = self.model
-        model.coverage(ind)                       # fills model._scratch
-        # cells that are coverable but not covered
-        holes = np.where(model._coverable & ~model._scratch)[0]
+        pts = model.active_positions(ind)
+        ok = model.reachable(pts)
+        model.coverage_of([p for p, k in zip(pts, ok) if k])   # fills model._scratch
+        if self.guided:
+            holes = np.where(model._coverable & ~model._scratch)[0]
+        else:
+            holes = np.where(model._coverable)[0]      # ablation: any free cell
         if len(holes) == 0:
             return
         hole = holes[self.rng.integers(len(holes))]
@@ -47,62 +53,58 @@ class MA:  # mixed in by subclassing GA in run scripts (see make_ma)
         if len(active_idx) == 0:
             return
         d = np.hypot(ind.pos[active_idx, 0] - hx, ind.pos[active_idx, 1] - hy)
-        k = active_idx[int(np.argmin(d))]
         if d.min() > 3 * model.rs:
-            # nothing near: switch on an inactive sensor at the hole if possible
             inactive = np.where(~ind.active)[0]
-            if len(inactive) > 0 and not model.terrain.in_obstacle(hx, hy):
-                j = inactive[0]
+            if len(inactive) > 0:
+                j = inactive[self.rng.integers(len(inactive))]
                 ind.pos[j] = (hx, hy)
                 ind.active[j] = True
                 return
-        self._nudge(ind, k, (hx, hy))
+        self._nudge(ind, active_idx[int(np.argmin(d))], (hx, hy))
 
-    # ------------------------------------------------------ isolated subgraphs
     def _repair_connectivity(self, ind):
         model = self.model
         comps, base_comp, pts = model.components(ind)
         if len(comps) <= 1:
             return
         active_idx = np.where(ind.active)[0]
-        base_members = [m for m in comps[base_comp] if m < len(pts)]
-        for cid, members in enumerate(comps):
-            if cid == base_comp:
-                continue
-            sensors = [m for m in members if m < len(pts)]
-            if not sensors or not base_members:
-                continue
-            # pair (sensor in this component, sensor in base component) with
-            # the smallest distance; nudge the isolated one towards the base one
-            best = None
-            for m in sensors:
-                for b in base_members:
-                    dd = model.terrain.dist(pts[m], pts[b])
-                    if best is None or dd < best[0]:
-                        best = (dd, m, b)
-            _, m, b = best
-            self._nudge(ind, active_idx[m], pts[b])
-            break  # one component per local-search step
+        n = len(pts)
+        base_members = [m for m in comps[base_comp] if m < n]
+        targets = [pts[b] for b in base_members] or [model.terrain.base]
+        isolated = [c for i, c in enumerate(comps) if i != base_comp]
+        comp = isolated[self.rng.integers(len(isolated))]
+        sensors = [m for m in comp if m < n]
+        if not sensors:
+            return
+        best = None
+        for m in sensors:
+            for tg in targets:
+                dd = model.terrain.dist(pts[m], tg)
+                if best is None or dd < best[0]:
+                    best = (dd, m, tg)
+        _, m, tg = best
+        self._nudge(ind, active_idx[m], tg)
 
-    # ------------------------------------------------------------------ helpers
     def _nudge(self, ind, k, target, max_step=4):
-        """Move sensor k a few grid units towards target, staying free."""
+        """Move sensor k 2..max_step grid units towards target; if that cell is
+        inside an obstacle try shorter steps, else leave it where it is."""
         model = self.model
         x, y = int(ind.pos[k, 0]), int(ind.pos[k, 1])
-        tx, ty = int(target[0]), int(target[1])
-        vx, vy = tx - x, ty - y
+        vx, vy = int(target[0]) - x, int(target[1]) - y
         norm = max(1.0, float(np.hypot(vx, vy)))
-        step = self.rng.integers(2, max_step + 1)
-        nx = int(round(x + step * vx / norm))
-        ny = int(round(y + step * vy / norm))
-        nx = int(np.clip(nx, 0, model.terrain.size - 1))
-        ny = int(np.clip(ny, 0, model.terrain.size - 1))
-        if not model.terrain.in_obstacle(nx, ny):
-            ind.pos[k] = (nx, ny)
+        step = int(self.rng.integers(2, max_step + 1))
+        for s in range(step, 0, -1):
+            nx = int(np.clip(round(x + s * vx / norm), 0, model.terrain.size - 1))
+            ny = int(np.clip(round(y + s * vy / norm), 0, model.terrain.size - 1))
+            if not model.terrain.in_obstacle(nx, ny):
+                ind.pos[k] = (nx, ny)
+                return
 
 
-def make_ma_class():
+def make_ma_class(guided=True):
     from wsn.ga import GA
+
     class MemeticAlgorithm(MA, GA):
         pass
+    MemeticAlgorithm.guided = guided
     return MemeticAlgorithm
