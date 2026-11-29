@@ -113,7 +113,8 @@ def unc(r):
 out.append("\n### Extra facts (terrain A)\n")
 for a in ["GA", "MA"]:
     f, n = feas("A", a)
-    out.append(f"- {LABEL[a]}: feasible runs {f}/{n}{' ' if f==0 else ''}{'(one-sided 95% upper bound on the feasibility rate: %.1f%%); ' % (100*(1-0.05**(1/n))) if f == 0 else ''}"
+    ub = f" (one-sided 95% upper bound on the feasibility rate: {100*(1-0.05**(1/n)):.1f}%)" if f == 0 else ""
+    out.append(f"- {LABEL[a]}: feasible runs {f}/{n}{ub}; "
                f"uncovered free cells {np.mean([unc(runs[k]) for k in runs if k.startswith('A/'+a+'/')]):.0f} on average; "
                f"best run by fitness: seed {max((k for k in runs if k.startswith('A/'+a+'/')), key=lambda k: runs[k]['fitness']).split('/')[-1]}, "
                f"coverage {max(col('A',a,'coverage'))*100:.2f}% max, fitness {col('A',a,'fitness').max():.0f}")

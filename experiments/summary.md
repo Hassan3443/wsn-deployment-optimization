@@ -59,7 +59,7 @@
 ### Extra facts (terrain A)
 
 - GA: feasible runs 0/20 (one-sided 95% upper bound on the feasibility rate: 13.9%); uncovered free cells 26 on average; best run by fitness: seed 16, coverage 99.96% max, fitness 17730
-- MA: feasible runs 20/20 (one-sided 95% upper bound on the feasibility rate: 13.9%); uncovered free cells 0 on average; best run by fitness: seed 1, coverage 100.00% max, fitness 17743
+- MA: feasible runs 20/20; uncovered free cells 0 on average; best run by fitness: seed 1, coverage 100.00% max, fitness 17743
 
 ### Budget check (terrain A)
 
