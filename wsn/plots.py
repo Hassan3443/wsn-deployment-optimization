@@ -62,7 +62,7 @@ def plot_convergence(curves, labels, path, budget):
         ax.fill_between(x, m - sd, m + sd, color=colors.get(name), alpha=0.12)
     ax.set_xlabel("fitness evaluations")
     ax.set_ylabel("best fitness so far")
-    ax.set_title(f"Convergence on terrain A, mean +/- 1 std (30 seeds each, random search 20)", fontsize=10)
+    ax.set_title(f"Convergence on terrain A, mean +/- 1 std (GA, MA 20 seeds; variants 6 to 8)", fontsize=10)
     ax.set_ylim(bottom=ax.get_ylim()[0])
     ax.grid(alpha=0.3)
     ax.legend(fontsize=8, loc="lower right")
