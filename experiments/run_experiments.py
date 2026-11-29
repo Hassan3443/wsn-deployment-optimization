@@ -2,11 +2,12 @@
 experiments/results.json (with the configuration it ran under), so the script
 can be stopped and restarted; it only runs what is missing.
 
-Terrain A (main): GA, MA, GA with random init, MA with random init, MA with
-unguided (random-target) local search, random search (30 seeds each, random search 20), plus the
-deterministic greedy placement.  Terrains B and C: GA and MA,
+Terrain A (main): GA and MA (20 seeds each), GA with random init, MA with random
+init, MA with unguided coverage repair and random search (10 seeds each), plus the
+deterministic greedy placement and greedy followed by redundancy pruning.  Terrains B and C: GA and MA,
 5 seeds each, plus greedy.
-All algorithms get the same budget of fitness evaluations (wsn/config.py).
+GA, MA and random search get the same budget of fitness evaluations
+(wsn/config.py); greedy is a deterministic constructive method with no budget.
 
 Usage:  python experiments/run_experiments.py      then   python experiments/analyze.py
 """
@@ -18,17 +19,18 @@ from wsn.terrain import TERRAINS
 from wsn.model import WSNModel
 from wsn.ga import GA
 from wsn.ma import make_ma_class
-from wsn.baselines import RandomSearch, greedy_placement
+from wsn.baselines import RandomSearch, greedy_placement, prune
 
-RS_SEEDS = 20    # random search is slow (60 active sensors per evaluation), so 20 seeds
 OUT = os.path.join(HERE, "results.json")
 BEST = os.path.join(HERE, "best.pkl")
 CONFIG = {k: getattr(C, k) for k in dir(C) if k.isupper()}
 
+# seeds per algorithm. One run takes about a minute on one CPU core (60+ active
+# sensors), so the plan is sized to finish in a couple of hours.
 PLAN = {
-    "A": (C.SEEDS, ["GA", "MA", "GA-rand", "MA-rand", "MA-unguided", "RS"]),
-    "B": (5, ["GA", "MA"]),
-    "C": (5, ["GA", "MA"]),
+    "A": {"GA": 20, "MA": 20, "GA-rand": 6, "MA-rand": 6, "MA-unguided": 6, "RS": 6},
+    "B": {"GA": 5, "MA": 5},
+    "C": {"GA": 5, "MA": 5},
 }
 
 
@@ -53,19 +55,23 @@ def main():
         sys.exit("results.json was produced with a different configuration; "
                  "delete it (and best.pkl) to start over.")
     best = pickle.load(open(BEST, "rb")) if os.path.exists(BEST) else {}
-    for tkey, (n_seeds, algos) in PLAN.items():
+    for tkey, counts in PLAN.items():
         model = None
-        todo = [(a, s) for a in algos for s in range(RS_SEEDS if a == "RS" else n_seeds) if f"{tkey}/{a}/{s}" not in data["runs"]]
-        todo.append(("greedy", 0)) if f"{tkey}/greedy/0" not in data["runs"] else None
+        todo = [(a, s) for a, n in counts.items() for s in range(n) if f"{tkey}/{a}/{s}" not in data["runs"]]
+        for g in ("greedy", "greedy-pruned"):
+            if f"{tkey}/{g}/0" not in data["runs"]:
+                todo.append((g, 0))
         for a, s in todo:
             if model is None:
                 t = TERRAINS[tkey]()
                 t.precompute_coverage(C.RS)
                 model = WSNModel(t)
             key = f"{tkey}/{a}/{s}"
-            if a == "greedy":
+            if a in ("greedy", "greedy-pruned"):
                 t0 = time.time()
                 ind = greedy_placement(model)
+                if a == "greedy-pruned":
+                    ind = prune(model, ind)
                 sc = model.fitness(ind)
                 rec = dict(fitness=sc[0], coverage=sc[1], connectivity=sc[2], sensors=sc[3],
                            evals=0, seconds=time.time() - t0, trace=[], init_best=None)
@@ -77,8 +83,8 @@ def main():
                            init_best=algo.init_best, generations=algo.generations)
             data["runs"][key] = rec
             best[key] = (ind.pos[ind.active].tolist(), sc)
-            json.dump(data, open(OUT, "w"))
-            pickle.dump(best, open(BEST, "wb"))
+            json.dump(data, open(OUT + ".tmp", "w")); os.replace(OUT + ".tmp", OUT)
+            pickle.dump(best, open(BEST + ".tmp", "wb")); os.replace(BEST + ".tmp", BEST)
             print(f"{key}: fitness {sc[0]:.0f} cov {sc[1]*100:.2f}% conn {sc[2]*100:.1f}% "
                   f"sensors {sc[3]} ({rec['seconds']:.1f}s)", flush=True)
     print("all runs done")

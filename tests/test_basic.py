@@ -6,6 +6,7 @@ from wsn.terrain import Terrain
 from wsn.model import WSNModel, Individual
 from wsn.ga import GA, nearest_free
 from wsn.ma import make_ma_class
+from wsn.baselines import greedy_placement, prune, RandomSearch
 
 
 def small():
@@ -43,6 +44,36 @@ class Tests(unittest.TestCase):
             a = cls(m, pop_size=10, budget=300, n_start=10, seed=1)
             a.run()
             self.assertEqual(a.evals, 300)
+
+    def test_initial_individual_has_exactly_n_start_active(self):
+        m = small()
+        g = GA(m, pop_size=5, budget=10, n_start=12, seed=3)
+        for _ in range(20):
+            self.assertEqual(int(g.jittered_grid_individual().active.sum()), 12)
+        self.assertEqual(int(g.jittered_grid_individual(15).active.sum()), 15)
+
+    def test_multi_hop_connectivity_and_rc_limit(self):
+        m = small()                       # rc = 9, base at (2, 2)
+        chain = Individual(np.array([[8, 2], [14, 2], [20, 2]]), np.ones(3, bool))
+        self.assertEqual(m.connectivity(chain)[1], 1.0)     # 6-unit hops reach the base
+        gap = Individual(np.array([[8, 2], [26, 2]]), np.ones(2, bool))
+        self.assertEqual(m.connectivity(gap)[1], 0.5)       # second sensor is 18 away
+
+    def test_fitness_formula(self):
+        m = small()
+        ind = Individual(np.array([[5, 5], [28, 28]]), np.array([True, True]))
+        f, cov, conn, n = m.fitness(ind)
+        covered = round(cov * m.n_coverable)
+        self.assertAlmostEqual(f, 2.0 * covered - 2 - 3.0 * 1, places=6)
+
+    def test_greedy_is_feasible_and_pruning_keeps_feasibility(self):
+        m = small()
+        g = greedy_placement(m)
+        _, cov, conn, n = m.fitness(g)
+        self.assertEqual((cov, conn), (1.0, 1.0))
+        _, cov2, conn2, n2 = m.fitness(prune(m, g))
+        self.assertEqual((cov2, conn2), (1.0, 1.0))
+        self.assertLessEqual(n2, n)
 
 
 if __name__ == "__main__":

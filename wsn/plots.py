@@ -24,11 +24,16 @@ def plot_deployment(model, ind, path, title):
                     and t.los(nodes[i], nodes[j])):
                 ax.plot([nodes[i][0], nodes[j][0]], [nodes[i][1], nodes[j][1]],
                         color="#94a3b8", lw=0.6, zorder=2)
-    for p in pts:
-        ax.add_patch(Circle(p, model.rs, color="#22c55e", alpha=0.10, zorder=3))
-    xs = [p[0] for p in pts]
-    ys = [p[1] for p in pts]
-    ax.scatter(xs, ys, s=28, c="#16a34a", zorder=4, label="sensor")
+    ok = model.reachable(pts)      # connected to the base station
+    for p, k in zip(pts, ok):
+        if k:                      # disconnected sensors give no coverage: no circle
+            ax.add_patch(Circle(p, model.rs, color="#22c55e", alpha=0.10, zorder=3))
+    xs = [p[0] for p, k in zip(pts, ok) if k]
+    ys = [p[1] for p, k in zip(pts, ok) if k]
+    ax.scatter(xs, ys, s=28, c="#16a34a", zorder=4, label="sensor (connected)")
+    if not all(ok):
+        ax.scatter([p[0] for p, k in zip(pts, ok) if not k], [p[1] for p, k in zip(pts, ok) if not k],
+                   s=28, c="#f59e0b", zorder=4, label="sensor (disconnected)")
     ax.scatter([t.base[0]], [t.base[1]], marker="*", s=260, c="#dc2626",
                zorder=5, label="base station")
     _, cov_frac = model.coverage(ind)
@@ -46,7 +51,7 @@ def plot_convergence(curves, labels, path, budget):
     """Mean best fitness so far against fitness evaluations, all algorithms on
     one axis, +/- 1 std band (ddof=1). curves: name -> array (runs, points)."""
     colors = {"GA": "#2563eb", "MA": "#dc2626", "GA-rand": "#60a5fa",
-              "MA-rand": "#f87171", "RS": "#6b7280"}
+              "MA-rand": "#f87171", "MA-unguided": "#f59e0b", "RS": "#6b7280"}
     fig, ax = plt.subplots(figsize=(8, 4.8), dpi=130)
     for name, arr in curves.items():
         n = min(len(r) for r in arr)

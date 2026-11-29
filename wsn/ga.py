@@ -26,7 +26,9 @@ class BudgetExhausted(Exception):
 
 
 def nearest_free(terrain, x, y):
-    """Nearest free cell to (x, y): scan growing square rings, all four sides."""
+    """Close free cell to (x, y): scan growing square rings and take the Euclidean
+    nearest inside the first ring that has a free cell (a diagonal cell of a later
+    ring is rarely nearer, so this is an approximation of the exact nearest)."""
     size = terrain.size
     for rad in range(1, size):
         best, bd = None, None
@@ -115,6 +117,7 @@ class GA:
     def jittered_grid_individual(self, n_start=None):
         n_start = n_start or self.n_start
         ind = self.model.random_individual(self.rng, n_start)
+        ind.active[:] = False          # only the n_start grid sensors are on
         for k, pt in enumerate(self._jittered_grid(n_start)):
             ind.pos[k] = pt
             ind.active[k] = True
@@ -132,17 +135,19 @@ class GA:
         return pop
 
     def _jittered_grid(self, n):
+        """About n points on a jittered square grid. The grid has side*side >= n
+        points; the surplus points are dropped at random so that no region of the
+        map is systematically left without a sensor."""
         size = self.model.terrain.size
         side = int(np.ceil(np.sqrt(n)))
         pts = []
         for i in range(side):
             for j in range(side):
-                if len(pts) >= n:
-                    break
                 x = (i + 0.5) * size / side + self.rng.normal(0, size / side * 0.25)
                 y = (j + 0.5) * size / side + self.rng.normal(0, size / side * 0.25)
                 pts.append((int(np.clip(x, 0, size - 1)), int(np.clip(y, 0, size - 1))))
-        return pts
+        keep = self.rng.permutation(len(pts))[:n]
+        return [pts[i] for i in keep]
 
     def local_search(self, ind, score):
         """Hook the Memetic Algorithm overrides. The GA does nothing."""

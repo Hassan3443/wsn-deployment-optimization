@@ -7,7 +7,7 @@ from wsn.model import Individual
 
 
 class RandomSearch(GA):
-    """Evaluate independent random jittered-grid individuals (45..60 sensors)
+    """Evaluate independent random jittered-grid individuals (45..N_MAX sensors)
     until the evaluation budget is spent; keep the best."""
     def run(self):
         import time
@@ -34,7 +34,7 @@ def greedy_placement(model):
     free = t.free_cells()
     free_arr = np.array(free)
     nodes = [t.base]
-    while covered[model._coverable].sum() < model.n_coverable and len(placed) < 150:
+    while covered[model._coverable].sum() < model.n_coverable and len(placed) < model.n_max:
         # candidates: free cells within rc of any node and with LoS to it
         node_arr = np.array(nodes, dtype=float)
         d = np.hypot(free_arr[:, None, 0] - node_arr[None, :, 0],
@@ -54,9 +54,27 @@ def greedy_placement(model):
         placed.append(best)
         nodes.append(best)
         covered[t.coverage_list(best)] = True
-    size = max(model.n_max, len(placed))
+    size = model.n_max
     pos = np.zeros((size, 2), dtype=np.int64)
     act = np.zeros(size, dtype=bool)
     for k, p in enumerate(placed):
         pos[k], act[k] = p, True
     return Individual(pos, act)
+
+
+def prune(model, ind):
+    """Redundancy pruning: repeatedly switch off any sensor whose removal raises the
+    fitness (that is: coverage and connectivity are kept, one sensor fewer)."""
+    ind = ind.copy()
+    cur = model.fitness(ind)[0]
+    improved = True
+    while improved:
+        improved = False
+        for k in np.where(ind.active)[0].tolist():
+            ind.active[k] = False
+            f = model.fitness(ind)[0]
+            if f > cur:
+                cur, improved = f, True
+            else:
+                ind.active[k] = True
+    return ind

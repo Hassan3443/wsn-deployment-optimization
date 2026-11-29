@@ -1,7 +1,7 @@
 """Single source of truth for every parameter (used by main.py and the experiments)."""
 RS = 10          # sensing range (grid units)
 RC = 15          # communication range (grid units)
-N_MAX = 60       # size of the candidate sensor pool
+N_MAX = 80       # size of the candidate sensor pool (greedy needs 63 to 72 sensors, so 80 leaves room)
 POP = 30         # population size
 BUDGET = 40000   # fitness evaluations per run, identical for every algorithm
 N_START = 45     # sensors switched on in the heuristic initial population
