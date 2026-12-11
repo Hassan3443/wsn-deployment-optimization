@@ -65,7 +65,7 @@ Chen, Mukhopadhyay, Chuang, Lin, Liao, Wang and Jiang [5] formulate permanent fu
 
 ### 1.6 The gap this project addresses
 
-Taken together, the six papers cover the objective [2], the obstacle model [1], the memetic architecture [3], [4], [5] and the theoretical condition that makes connectivity a separate constraint [6]. None of them compares a genetic algorithm and a memetic algorithm on the minimum-sensor coverage and connectivity problem with line-of-sight obstacles under an evaluation budget that both methods share. That comparison, on three terrains, with a random search and two greedy heuristics as reference points, is what this project adds. The claim is deliberately modest: no method from the literature was reimplemented or run, so the results here are not claimed to be better than any of them. The six entries are listed in section 6.2.
+Taken together, the six papers cover the objective [2], the obstacle model [1], the memetic architecture [3], [4], [5] and the theoretical condition that makes connectivity a separate constraint [6]. None of them compares a genetic algorithm and a memetic algorithm on the minimum-sensor coverage and connectivity problem with line-of-sight obstacles under an evaluation budget that both methods share. That comparison, on three terrains, with a random search and two greedy heuristics as reference points, is what this project adds. The claim is deliberately modest: no method from the literature was reimplemented or run, so the results here are not claimed to be better than any of them. The six entries are listed in section 6.3.
 
 
 ## 2. Proposed Solution and Dataset
@@ -223,6 +223,27 @@ The one place where the code goes beyond the literal statement of the method is 
 **Why repairs are priced in the same evaluations.** Every repair candidate that the search scores is charged one evaluation against the same 40,000 budget as the GA, whether the repair is then accepted or not, because there is no way to know whether it improves the fitness without scoring it. A repair that changes nothing is not scored and costs nothing, because it produced no new candidate to judge. The pricing is what makes the comparison between the two methods meaningful: the memetic algorithm is not given free moves, it is given the same number of candidate evaluations and chooses to spend some of them on directed repairs instead of on random children. The visible consequence is that the MA uses far fewer generations for the same budget, 651 against 1,428 on terrain A on average.
 
 **The ablation.** A second version of the memetic algorithm, `guided=False`, replaces the coverage target with a uniformly random free cell while keeping the connectivity repair guided, which isolates how much of the gain comes from aiming the repair at an actual hole. It is worse by 16.7 fitness points over 6 paired seeds (p = 0.031, Holm-adjusted 0.19), so the direction is clear but the sample is too small to survive the correction.
+
+#### 3.5.1 The lecture's algorithm, step by step
+
+The course notes give the memetic algorithm as pseudocode, and this implementation follows it step by step. A reader with the notes open can tick each line.
+
+1. **Initialise and evaluate.** The notes generate N individuals and evaluate them. Here the 30 individuals come from the jittered grid of section 3.4 and each is scored once by the fitness of section 3.3, which is already in the maximisation form the notes assume.
+2. **Main loop.** The notes loop for a fixed number of generations. Here the loop runs until the budget of 40,000 fitness evaluations is spent, which is the same stopping rule for every method in section 4 and can stop a generation part way through.
+3. **Local search inside the loop, with probability p_ls.** The notes apply it to individuals in the current population before reproduction. Here it is applied to offspring; p_ls = 0.2, implemented as a counter on every fifth offspring rather than a coin flip. This is the first deviation below.
+4. **Selection, crossover, mutation.** The notes select two parents, cross them with probability p_c, mutate the children with p_m and evaluate them. Here: a tournament of 3, uniform crossover at 0.9, coordinate jitter and add/remove mutation, and one evaluation charged per child.
+5. **Optional local search on the offspring.** The notes apply it to each child with probability p_ls. Here the same every-fifth-offspring rule fires, and one call makes up to `LS_ROUNDS` attempts, each attempt a scored candidate.
+6. **Population replacement.** The notes form the next population from the offspring. Here the two fittest individuals pass through unchanged and the offspring fill the rest, or, in the steady-state variant, an accepted child replaces the worst individual.
+7. **Return the best.** The notes return the best individual of the final population. Here the best individual seen anywhere in the run is returned, so a late bad generation cannot lose it.
+8. **Acceptance.** The notes keep a locally improved solution only when its fitness is strictly greater. Here the test is the same strict inequality, and a repair that changes nothing is not scored at all.
+
+**Where it differs, and why.** Three deviations, each deliberate.
+
+*The local search runs on offspring, not on the population before reproduction.* The repairs act on a complete candidate deployment, and a parent that is about to be replaced is a worse place to spend an evaluation than a child that will be judged against the current population. The every-fifth-offspring counter sets p_ls = 0.2, and section 4.5 measures what the interval does.
+
+*The local search is not a generic neighbourhood move.* A 2-opt swap has no meaning here: the variables are sensor positions, and swapping two of them leaves the covered set unchanged whenever the ranges are equal. The neighbourhood is the two directed repairs of this section, one for a coverage hole and one for a cut in the network, plus the nudge towards a target. The acceptance rule is the notes': strictly better, or discarded.
+
+*Selection is a tournament, and replacement is generational with elitism.* The notes name roulette wheel or tournament selection, so the tournament is inside what they allow, and it was chosen because this fitness scale is large and unbounded below, which makes proportional selection degenerate. Replacement keeps two elites and fills the rest with offspring rather than replacing the population wholesale; the steady-state alternative is implemented and measured in section 4.5.
 
 ### 3.6 Baselines
 
@@ -446,7 +467,10 @@ a 14 x 14 instance reached 26 sensors against a dual bound of 18 before its time
 limit; the flow formulation that encodes connectivity is weak at that size,
 which is a property of the formulation rather than of the problem. And four
 seeds are not a distribution: the gaps are one instance's numbers, reported as
-such.
+such. The sample is four because one run at this budget costs about 22 seconds
+of wall time, so twenty seeds per method would not fit in the session that
+produced these numbers; it is a compute limit, not a judgement about how much
+evidence the claim needs.
 
 ---
 
@@ -541,17 +565,37 @@ The sensitivity study varies one factor at a time around the configuration in `w
 
 **What moved, for the MA.** The MA is far steadier. Eight of its thirteen arms stay within 5 fitness points of the baseline, because the local search repairs whatever the operators produce, and the largest loss in the whole MA study is 402 points against the GA's 1,436. Only two changes hurt: the toggle rate at 0.08 (-402) and removing elitism (-360), and both push it out of feasibility (0 of 5 runs feasible). The interesting movements are in the sensors column rather than in fitness: lowering the jitter rate to 0.05 drops the sensor count from 73.2 to 68.8 with no loss in fitness, and raising it to 0.30 pushes the count to 78.6 and out of feasibility. For the MA, the mutation rate is a sensor-count dial more than a coverage dial. Figure 13 draws every MA arm the same way.
 
-**The sixth factor, the local search.** The sweep contains no local-search arm, because removing or retuning the local search is not a one-factor change: the search it feeds is what the repairs act on. It is measured by the unguided ablation in Table 2, which is the closest the study comes to an arm on this axis. That ablation does not remove the local search; it aims the coverage repair at a random free cell instead of an uncovered one, and the connectivity repair stays guided. The true removal is the plain GA, which has no local search at all. The unguided MA scores 17,724 +/- 6 with 99.92 +/- 0.04 percent coverage, 70.0 +/- 3.3 sensors and 0 of 6 feasible, so removing the guidance costs 16 fitness points and all of the feasibility. The local search's own two settings were held fixed at the values in `wsn/config.py` and never varied, so this report makes no claim about how sensitive the MA is to them.
+**The sixth factor, the local search.** The sweep contains no local-search arm, because removing or retuning the local search is not a one-factor change: the search it feeds is what the repairs act on. It is measured by the unguided ablation in Table 2, which is the closest the study comes to an arm on this axis. That ablation does not remove the local search; it aims the coverage repair at a random free cell instead of an uncovered one, and the connectivity repair stays guided. The true removal is the plain GA, which has no local search at all. The unguided MA scores 17,724 +/- 6 with 99.92 +/- 0.04 percent coverage, 70.0 +/- 3.3 sensors and 0 of 6 feasible, so removing the guidance costs 16 fitness points and all of the feasibility. The local search's own two settings are measured separately, as the grid of Table 4.
 
 **What this means.** Two conclusions are worth carrying into the discussion. First, elitism and a moderate add/remove rate are load-bearing for both methods, and the GA is much more sensitive to its operator settings than the MA: the same changes move the GA by up to 1,436 points and the MA by up to 402. That is an argument for the memetic approach that has nothing to do with the final fitness, namely that it makes the result depend less on tuning. Second, no single-factor arm changes the ordering of the two methods or makes the GA feasible; the combined configuration does both, and that is measured separately in section 4.3.
+
+*Table 4. The memetic algorithm's own two settings: `LS_EVERY` against `LS_ROUNDS`, terrain A, 5 seeds per arm, 6,000 evaluations per run.*
+
+| `LS_EVERY` | `LS_ROUNDS` | fitness | coverage % | sensors | feasible | generations | vs baseline |
+|---|---|---|---|---|---|---|---|
+| 1 | 2 | 17,700 +/- 28 | 99.81 | 74.0 +/- 1.6 | 0/5 | 79 | -34 |
+| 1 | 8 | 17,730 +/- 1 | 100.00 | 78.2 +/- 1.5 | 5/5 | 30 | -5 |
+| 1 | 16 | 17,726 +/- 9 | 99.98 | 78.2 +/- 1.5 | 4/5 | 16 | -8 |
+| 5 | 2 | 17,589 +/- 33 | 99.16 | 69.2 +/- 3.3 | 0/5 | 155 | -145 |
+| 5 | 8 | 17,734 +/- 2 | 100.00 | 73.2 +/- 1.9 | 4/5 | 96 | +0 |
+| 5 | 16 | 17,733 +/- 3 | 100.00 | 75.4 +/- 3.0 | 5/5 | 64 | -2 |
+| 20 | 2 | 17,441 +/- 105 | 98.32 | 68.6 +/- 3.1 | 0/5 | 190 | -294 |
+| 20 | 8 | 17,726 +/- 7 | 99.97 | 76.4 +/- 2.3 | 3/5 | 150 | -8 |
+| 20 | 16 | 17,734 +/- 3 | 100.00 | 74.4 +/- 3.0 | 5/5 | 124 | -1 |
+
+**The local search's own two settings.** The grid settles the axis the one-factor sweep could not cover, and the two settings are not equally important. `LS_ROUNDS` decides almost everything: two attempts per call costs 34 to 294 fitness points depending on the interval and never reaches feasibility, while 8 and 16 rounds stay within noise of the baseline. `LS_EVERY` matters only when the rounds are few, where running the search on every offspring is much better than every twentieth (-34 against -294); at 8 and at 16 rounds the interval moves the mean by 8 points or less. No arm beats the baseline on fitness. Three arms reach feasibility in 5 of 5 runs where the baseline reaches 4 of 5, at (1, 8), (5, 16) and (20, 16), a difference of one run that is not a tested effect. The arm at (5, 8) reproduces the baseline exactly, which is the check that the grid is wired to the same configuration.
+
+The practical reading is that the repair budget per call is the setting that would need care in a deployment, and that the every-fifth-offspring choice is a convenience rather than a tuned value: with enough rounds per call, the interval does not matter.
+
+**What the methods cost in wall time.** Figure 14 puts the wall times of Table 2 side by side. Per run the memetic algorithm costs 1.8 times the GA on terrain A, 44.3 seconds against 24.9, and about the same on B and C; the tuned GA sits between them at 37 to 38 seconds, and both greedy placements finish in about two and a half seconds. The shared evaluation budget is therefore not a shared time budget: the local search spends evaluations that the GA spends on random children, and each costs the same wall time, so the MA buys its feasibility with roughly 1.8 times the compute on terrain A and parity on the other two.
 
 All the p-values in this study are at best 0.0625, the floor for 5 pairs, so none of the individual arm comparisons is significant after correction; the arms are read as directional indications of which factors matter, and the largest effects (elitism 0, toggle 0.08, tournament 2) are large enough in fitness terms to be credible without a test.
 
 ### 4.6 Feasibility
 
-The feasibility rate is the fraction of runs that ended with 100 percent coverage and every active sensor connected; Table 4 gives it.
+The feasibility rate is the fraction of runs that ended with 100 percent coverage and every active sensor connected; Table 5 gives it.
 
-*Table 4. Feasibility rate: runs ending with 100 percent coverage and every active sensor connected.*
+*Table 5. Feasibility rate: runs ending with 100 percent coverage and every active sensor connected.*
 
 | terrain | GA | MA | random search | greedy | greedy + pruning | MA, unguided |
 |---|---|---|---|---|---|---|
@@ -615,7 +659,7 @@ Read as design guidance rather than as a significance test, the sensitivity stud
 
 **Slack:** the crossover rate, for both methods, which is what the competing-conventions problem in section 3.2 predicts. If index-wise crossover is close to a random recombination of spatially organised parents, its rate has little effect either way, and the search is carried by mutation and, in the MA, by the local search.
 
-**Measured by ablation rather than by retuning: the local search itself.** Removing its guidance costs 16 fitness points on terrain A over 6 seeds and takes the method from 20 of 20 feasible runs to 0 of 6, while adding 2.3 sensors, 70.0 against 67.7. That is the largest effect in the whole study on the thing the project actually asks for, a deployment that is complete and connected, and it is the reason the memetic algorithm is the method this report recommends. Its own two settings, the eight repair rounds and the every-fifth-offspring interval, were held fixed and never varied, so nothing here says how much they matter.
+**Measured by ablation rather than by retuning: the local search itself.** Removing its guidance costs 16 fitness points on terrain A over 6 seeds and takes the method from 20 of 20 feasible runs to 0 of 6, while adding 2.3 sensors, 70.0 against 67.7. That is the largest effect in the whole study on the thing the project actually asks for, a deployment that is complete and connected, and it is the reason the memetic algorithm is the method this report recommends. Its own two settings are the subject of Table 4.
 
 **Worth knowing:** for the MA the jitter rate acts as a sensor-count dial, from 68.8 sensors at 0.05 to 78.6 at 0.30, with the higher setting also leaving the method infeasible. For a user who cares more about sensor count than about the last fraction of a coverage point, that is the knob to turn.
 
@@ -672,7 +716,25 @@ The one-sentence answer to the project's question is that a genetic algorithm wi
 
 What the work does not establish should be as clear as what it does. It does not show that the memetic algorithm is better than a greedy heuristic, because it is not. It does not show that either method beats a published WSN-specific method, because none of the six papers reviewed was reimplemented. It does not show that the results generalise beyond three hand-written terrains with the base station in one corner, nor that the parameter set is tuned rather than chosen, nor that the sensor pool of 80 is large enough to be irrelevant, nor anything at all about energy or lifetime, since the objective is static and has no energy model. It does not prove optimality for the 100 x 100 terrains: the one proven optimum here is the reduced instance of section 3.8.7, where every method in the study finishes about 27 percent above it. The value of the deliverable is that the comparison is reproducible, that its failures are reported alongside its successes, and that the framework is shaped for the instances where the greedy shortcut stops working, which the future work in section 5.7 describes how to demonstrate.
 
-### 6.2 References
+### 6.2 Team roles and contributions
+
+Six people, one area each, following the study division the team wrote when the work was split.
+
+**Basem Hesham Essam El-Din Mostafa (20240194)** owned the terrain: the grid and its coordinate convention, the obstacle rectangles, the line-of-sight test and its cache, the three terrains and the per-cell coverage precomputation, and the configuration file that every other part reads its parameters from.
+
+**Youssef Mohamed Abdel-Alim (20230695)** owned the model: the individual and its fixed pool of slots, the coverage and connectivity computations, the connected components, and the fitness function the whole comparison rests on.
+
+**Amr Ahmed Mohamed (212130620)** owned the genetic algorithm: initialisation from the jittered grid, tournament selection, uniform crossover, the two mutation operators, the obstacle repair, survivor selection, and the evaluation accounting that keeps the budget honest.
+
+**Hassan Ashraf Hassan Elsaadawy (212400301)** owned the memetic algorithm: the coverage and connectivity repairs, the nudge, the acceptance and write-back rule, the mixin that attaches the local search to the GA, and the parameter grid that measures the two local-search settings.
+
+**Anton Magdy Samy Gad (212400179)** owned the baselines and the experiments: random search, greedy set cover and redundancy pruning, the experiment runner and its resumable store, the paired tests, the bootstrap intervals and the sensitivity study, and the exact relay search of section 3.8.
+
+**Ahmed Hesham Mohamed Fathy (212231148)** owned the delivery: the deployment and convergence plots, the diagrams, the GUI, the headless single-run core, the unit tests, and the assembly of this report.
+
+The work met in one repository with one module per area, and every table in section 4 is regenerated from `experiments/results.json`, so a change in one area shows up in the numbers the others report rather than in a private copy.
+
+### 6.3 References
 
 [1] P. A. Q. de Assis, L. R. Rodrigues, R. K. H. Galvao and R. J. M. Afonso, "A genetic algorithm method for improving suboptimal sensor arrangements in coverage and connectivity problems," *Applied Soft Computing*, vol. 166, art. 112047, 2024, doi: 10.1016/j.asoc.2024.112047.
 
@@ -696,7 +758,7 @@ Each of the six was checked against its DOI record or its publisher page in Dece
 
 Every value below is read from `wsn/config.py`, which is the single source of truth for the experiments, the command-line runner and the GUI defaults.
 
-*Table 5. The parameter set, as defined in `wsn/config.py`.*
+*Table 6. The parameter set, as defined in `wsn/config.py`.*
 
 | parameter | value | meaning |
 |---|---|---|

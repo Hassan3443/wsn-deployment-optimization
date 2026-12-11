@@ -43,6 +43,18 @@ ARMS = [
     ("elitism 0", "survivors", dict(elite=0)),
     ("elitism 5", "survivors", dict(elite=5)),
     ("steady-state survivors", "survivors", dict(survivor="steady")),
+    # the memetic algorithm's own two settings, as a grid: the one axis the
+    # one-factor-at-a-time sweep could not cover. Only the MA has a local search,
+    # so these arms are run for the MA alone.
+    ("LS 1/2", "local search", dict(ls_every=1, ls_rounds=2)),
+    ("LS 1/8", "local search", dict(ls_every=1, ls_rounds=8)),
+    ("LS 1/16", "local search", dict(ls_every=1, ls_rounds=16)),
+    ("LS 5/2", "local search", dict(ls_every=5, ls_rounds=2)),
+    ("LS 5/8", "local search", dict(ls_every=5, ls_rounds=8)),
+    ("LS 5/16", "local search", dict(ls_every=5, ls_rounds=16)),
+    ("LS 20/2", "local search", dict(ls_every=20, ls_rounds=2)),
+    ("LS 20/8", "local search", dict(ls_every=20, ls_rounds=8)),
+    ("LS 20/16", "local search", dict(ls_every=20, ls_rounds=16)),
 ]
 METHODS = ("GA", "MA")
 
@@ -67,8 +79,15 @@ def save(data):
 
 
 def pending(data):
-    return [(m, label, kwargs, seed) for m in METHODS for label, _f, kwargs in ARMS
-            for seed in range(SEEDS) if f"{m}/{slug(label)}/{seed}" not in data["runs"]]
+    out = []
+    for m in METHODS:
+        for label, factor, kwargs in ARMS:
+            if factor == "local search" and m != "MA":
+                continue
+            for seed in range(SEEDS):
+                if f"{m}/{slug(label)}/{seed}" not in data["runs"]:
+                    out.append((m, label, kwargs, seed))
+    return out
 
 
 def main():
@@ -79,6 +98,11 @@ def main():
     data = load()
     if data["budget"] != BUDGET or data["seeds"] != SEEDS:
         sys.exit("sensitivity.json was produced with a different plan; delete it to start over")
+    have = {a["label"] for a in data["arms"]}
+    for label, factor, kwargs in ARMS:
+        if label not in have:
+            data["arms"].append({"label": label, "factor": factor, "kwargs": kwargs})
+    save(data)
     todo = pending(data)
     print(f"{len(todo)} runs pending, {len(data['runs'])} already stored", flush=True)
     model = None
@@ -90,7 +114,12 @@ def main():
             t.precompute_coverage(C.RS)
             model = WSNModel(t)
         cls = GA if method == "GA" else make_ma_class(True)
-        algo = cls(model, budget=BUDGET, seed=seed, **kwargs)
+        kw = dict(kwargs)
+        # ls_rounds is a class attribute of the memetic mixin, not a constructor
+        # argument, which is how run_single.py sets it too
+        if "ls_rounds" in kw:
+            cls.ls_rounds = kw.pop("ls_rounds")
+        algo = cls(model, budget=BUDGET, seed=seed, **kw)
         ind, sc = algo.run()
         data["runs"][f"{method}/{slug(label)}/{seed}"] = dict(
             fitness=float(sc[0]), coverage=float(sc[1]), connectivity=float(sc[2]),

@@ -75,6 +75,8 @@ for m in METHODS:
         out.append(f"| {label} | {arm['factor']} | {f.mean():.0f} +/- {f.std(ddof=1):.0f} | "
                    f"{cv.mean()*100:.2f} +/- {cv.std(ddof=1)*100:.2f} | {sn.mean():.1f} +/- {sn.std(ddof=1):.1f} | "
                    f"{feas}/{len(f)} | {gn.mean():.0f} | {delta} | {p} | {d} |")
+        if arm["factor"] == "local search":
+            continue                     # the LS grid is reported as a table, not in the figure
         arms_for_plot.append((label, {
             "fitness": (float(f.mean()), float(f.std(ddof=1))),
             "coverage": (float(cv.mean()), float(cv.std(ddof=1))),
