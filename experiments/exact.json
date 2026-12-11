@@ -1,0 +1,82 @@
+{
+ "size": 10,
+ "obstacles": [
+  [
+   4,
+   2,
+   6,
+   5
+  ]
+ ],
+ "base": [
+  2,
+  2
+ ],
+ "rs": 2.0,
+ "rc": 3.0,
+ "free_cells": 94,
+ "exact": {
+  "status": 0,
+  "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+  "seconds": 80.9,
+  "candidates": 94,
+  "arcs": 1830,
+  "constraints": 3803,
+  "sensors": 12,
+  "chosen": [
+   [
+    1,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    9,
+    2
+   ],
+   [
+    0,
+    4
+   ],
+   [
+    3,
+    4
+   ],
+   [
+    7,
+    4
+   ],
+   [
+    4,
+    6
+   ],
+   [
+    9,
+    7
+   ],
+   [
+    1,
+    8
+   ],
+   [
+    4,
+    8
+   ],
+   [
+    7,
+    8
+   ]
+  ],
+  "mip_gap": 0.0,
+  "dual_bound": 12.0,
+  "fun": 12.0,
+  "coverage_lower_bound": 11,
+  "greedy_pruned": 15
+ }
+}
