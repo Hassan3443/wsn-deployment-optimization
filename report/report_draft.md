@@ -411,6 +411,43 @@ Backtracking earns its place here, and only here, because the relay problem has 
 
 Past a few relays, none of this survives. The walled side-40 instance and the terrain B deployment show the transition: the same code that proves a minimum in 47 nodes on one instance explores 44,276 nodes on another and gives up. Backtracking is the right tool for the relay subproblem at the scale where an operator would actually ask the question, a handful of relays on a fixed sensor set, and the wrong tool as soon as the instance is a full terrain. Between those two ends the search still answers, but its cost is set by geometry rather than by the size of the answer, and a run that has to be bounded is no longer an exact method in practice.
 
+#### 3.8.7 The whole problem, solved exactly on a small instance
+
+The relay search above answers a subproblem of the deployment problem. The same
+exact machinery answers the deployment problem itself on an instance small
+enough to solve, and that is what turns this section from a side study into a
+benchmark.
+
+The instance is a 10 x 10 grid with one rectangular obstacle at (4, 2) to
+(6, 5), the base station at (2, 2), 94 free cells, and ranges of `RS` = 2 and
+`RC` = 3. Those ranges are 20 and 30 percent of the side rather than the 10 and
+15 percent of the 100 x 100 terrains, because a 1.5-cell communication range
+would leave almost no grid to connect over. The solver is a mixed-integer
+program over the project's own coverage lists and line-of-sight test: every free
+cell must be covered by a selected sensor, and every selected sensor must
+receive one unit of flow from the base station through arcs that exist only
+between cells within `RC` with line of sight, which is the standard formulation
+of a connected subgraph. HiGHS solves it, and the solver was checked against
+brute-force enumeration on a 5 x 5 instance, where both return 4 sensors.
+
+The answer is 12 sensors, proven optimal in 81 seconds with a MIP gap of zero.
+The coverage-only relaxation of the same instance gives 11, so the connectivity
+requirement costs exactly one sensor there. Against that optimum, greedy set
+cover uses 15 sensors and greedy followed by pruning also 15, while the GA and
+the MA, at the same 40,000-evaluation budget and 4 seeds each, use 15.25 +/-
+0.5 and 15.25 +/- 0.5 and are feasible in every run. Every heuristic in the
+study is about 27 percent above the minimum on this instance, and none of them
+finds it.
+
+Two limits are worth stating plainly. The instance is small. At 20 x 20 with the
+ranges scaled in proportion (`RS` = 2, `RC` = 3) the same program found no
+feasible point in 90 seconds even with the greedy bound added to the model, and
+a 14 x 14 instance reached 26 sensors against a dual bound of 18 before its time
+limit; the flow formulation that encodes connectivity is weak at that size,
+which is a property of the formulation rather than of the problem. And four
+seeds are not a distribution: the gaps are one instance's numbers, reported as
+such.
+
 ---
 
 ## 4. Experiments and Results
@@ -628,7 +665,7 @@ Third, the memetic algorithm's advantage is coverage and feasibility rather than
 
 The one-sentence answer to the project's question is that a genetic algorithm with a targeted local search finds a complete, connected, minimum-ish deployment on every terrain and seed tested here, and the same genetic algorithm without the local search never does, under an identical evaluation budget.
 
-What the work does not establish should be as clear as what it does. It does not show that the memetic algorithm is better than a greedy heuristic, because it is not. It does not show that either method beats a published WSN-specific method, because none of the six papers reviewed was reimplemented. It does not show that the results generalise beyond three hand-written terrains with the base station in one corner, nor that the parameter set is tuned rather than chosen, nor that the sensor pool of 80 is large enough to be irrelevant, nor anything at all about energy or lifetime, since the objective is static and has no energy model. It also does not prove optimality, and no claim of optimality is made anywhere in this report. The value of the deliverable is that the comparison is reproducible, that its failures are reported alongside its successes, and that the framework is shaped for the instances where the greedy shortcut stops working, which the future work in section 5.7 describes how to demonstrate.
+What the work does not establish should be as clear as what it does. It does not show that the memetic algorithm is better than a greedy heuristic, because it is not. It does not show that either method beats a published WSN-specific method, because none of the six papers reviewed was reimplemented. It does not show that the results generalise beyond three hand-written terrains with the base station in one corner, nor that the parameter set is tuned rather than chosen, nor that the sensor pool of 80 is large enough to be irrelevant, nor anything at all about energy or lifetime, since the objective is static and has no energy model. It does not prove optimality for the 100 x 100 terrains: the one proven optimum here is the reduced instance of section 3.8.7, where every method in the study finishes about 27 percent above it. The value of the deliverable is that the comparison is reproducible, that its failures are reported alongside its successes, and that the framework is shaped for the instances where the greedy shortcut stops working, which the future work in section 5.7 describes how to demonstrate.
 
 ### 6.2 References
 

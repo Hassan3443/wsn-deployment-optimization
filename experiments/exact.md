@@ -41,16 +41,25 @@ rs = 2, rc = 3, 94 free cells.
 | coverage-only lower bound (ILP, 0.2 s) | 11 |
 | greedy set cover | 15 |
 | greedy + redundancy pruning | 15 |
+| GA, 4 seeds, 40,000 evaluations | 15.25 +/- 0.5 (15 to 16), feasible 4/4, fitness 172.75 |
+| MA, 4 seeds, 40,000 evaluations | 15.25 +/- 0.5 (15 to 16), feasible 4/4, fitness 172.75 |
 | **exact optimum (MILP, proven, 80.9 s)** | **12** |
 
 The coverage-only relaxation gives 11, and no connected deployment with 11
 sensors exists, so the connected optimum is 12 and the search proves it
-(status Optimal, MIP gap 0). Greedy and greedy+pruning both use 15 sensors, 25
-percent above the optimum, on this instance.
+(status Optimal, MIP gap 0). The optimal deployment was re-checked with the
+project's own model: 12 sensors, coverage 1.0, connectivity 1.0, fitness 176.
 
-The GA and MA optimality gaps on this instance are not measured yet: at 40,000
-evaluations one run costs about 11 s, so 20 seeds per method needs roughly four
-minutes of wall time and has to run on its own.
+Every heuristic is about 27 percent above the optimum on this instance. Greedy
+and greedy+pruning both use 15 sensors; the GA and the MA use 15.25 on average
+over four seeds each and are feasible in every run, which is itself worth
+noting: on a 10 x 10 grid the 45-sensor start already covers most of the map,
+so the failure the GA shows on the 100 x 100 terrains does not appear here.
+
+Four seeds per method is a small sample and is reported as such. One run at
+40,000 evaluations costs about 22 s of wall time on this instance, because the
+cost is per evaluation rather than per grid cell, so twenty seeds per method
+would need about fifteen minutes of compute.
 
 ## How to reproduce
 

@@ -147,6 +147,20 @@ def exact_min_sensors(t, rs, rc, time_limit=240.0, verbose=True, k_ub=None):
         chosen = [free[i] for i in range(n) if res.x[i] > 0.5]
         out["sensors"] = len(chosen)
         out["chosen"] = chosen
+    if res.x is not None:
+        # check the answer with the project's own model, not just the MILP
+        from wsn.model import Individual
+        pos = np.zeros((80, 2), dtype=np.int64)
+        act = np.zeros(80, dtype=bool)
+        for k, p in enumerate(chosen):
+            pos[k] = p
+            act[k] = True
+        ind = Individual(pos, act)
+        m = WSNModel(t, rs=rs, rc=rc, n_max=80)
+        f = m.fitness(ind)
+        out["check"] = dict(sensors=int(ind.active.sum()), fitness=float(f[0]),
+                            coverage=float(m.coverage(ind)[1]),
+                            connectivity=float(m.connectivity(ind)[1]))
     if getattr(res, "mip_gap", None) is not None:
         out["mip_gap"] = float(res.mip_gap)
     if getattr(res, "mip_dual_bound", None) is not None:
@@ -258,8 +272,10 @@ def main():
     ex["greedy_pruned"] = int(gp.active.sum())
     out = dict(size=a.size, obstacles=obstacles, base=BASE, rs=a.rs, rc=a.rc,
                free_cells=t.n_free(), exact=ex)
+    path = os.path.join(HERE, "exact.json")
+    if a.skip_methods and os.path.exists(path):
+        out["methods"] = json.load(open(path)).get("methods", [])
     if not a.skip_methods:
-        path = os.path.join(HERE, "exact.json")
         rows = run_methods(model, a.seeds, a.budget, only=a.only)
         if a.only and os.path.exists(path):
             old_rows = json.load(open(path)).get("methods", [])

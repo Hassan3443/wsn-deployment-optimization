@@ -18,7 +18,7 @@
  "exact": {
   "status": 0,
   "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
-  "seconds": 80.9,
+  "seconds": 80.8,
   "candidates": 94,
   "arcs": 1830,
   "constraints": 3803,
@@ -73,10 +73,68 @@
     8
    ]
   ],
+  "check": {
+   "sensors": 12,
+   "fitness": 176.0,
+   "coverage": 1.0,
+   "connectivity": 1.0
+  },
   "mip_gap": 0.0,
   "dual_bound": 12.0,
   "fun": 12.0,
   "coverage_lower_bound": 11,
   "greedy_pruned": 15
- }
+ },
+ "methods": [
+  {
+   "method": "greedy",
+   "runs": 1,
+   "sensors": 15,
+   "feasible": true,
+   "fitness": 173.0
+  },
+  {
+   "method": "greedy-pruned",
+   "runs": 1,
+   "sensors": 15,
+   "feasible": true,
+   "fitness": 173.0
+  },
+  {
+   "method": "GA",
+   "runs": 4,
+   "sensors": 15.25,
+   "sensors_sd": 0.5,
+   "sensors_min": 15,
+   "sensors_max": 16,
+   "feasible": "4/4",
+   "fitness": 172.75,
+   "seconds": 21.91
+  },
+  {
+   "method": "greedy",
+   "runs": 1,
+   "sensors": 15,
+   "feasible": true,
+   "fitness": 173.0
+  },
+  {
+   "method": "greedy-pruned",
+   "runs": 1,
+   "sensors": 15,
+   "feasible": true,
+   "fitness": 173.0
+  },
+  {
+   "method": "MA",
+   "runs": 4,
+   "sensors": 15.25,
+   "sensors_sd": 0.5,
+   "sensors_min": 15,
+   "sensors_max": 16,
+   "feasible": "4/4",
+   "fitness": 172.75,
+   "seconds": 22.66
+  }
+ ]
 }
