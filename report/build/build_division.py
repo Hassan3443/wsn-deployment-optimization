@@ -42,12 +42,13 @@ HTML_DOC = """<!DOCTYPE html>
     <li>الـ <span class="m">GA</span> بيطور إحداثيات السنسورات (<span class="m">pool</span> من <span class="m">80</span> سنسور بـ <span class="m">active flag</span>). الـ <span class="m">MA</span> هو نفس الـ <span class="m">GA</span> بس بيضيف <span class="m">local search</span> (إصلاح فجوات التغطية وفصل الشبكة). الميزانية <span class="m">40,000 evaluation</span> لكل <span class="m">run</span> ولكل الخوارزميات (الـ <span class="m">greedy</span> مالوش ميزانية).</li>
     <li>النتيجة الرئيسية (<span class="m">terrain A</span>): الـ <span class="m">MA</span> وصل لـ <span class="m">feasible</span> في <span class="m">20</span> من <span class="m">20</span> (سنسورات <span class="m">67.7 +/- 1.9</span>)، الـ <span class="m">GA</span> صفر من <span class="m">20</span> (تغطية <span class="m">99.71%</span>). الـ <span class="m">MA</span> أحسن من الـ <span class="m">GA</span> بـ <span class="m">+51 fitness</span> (paired Wilcoxon <span class="m">p = 8.8e-5</span>، <span class="m">CI [+34.45, +72.00]</span>، <span class="m">Cliff's delta = +1.00</span>). لكن الـ <span class="m">greedy</span> بعد الـ <span class="m">pruning</span> أحسن في عدد السنسورات: <span class="m">61</span> مقابل <span class="m">63</span>.</li>
     <li>جديد: <span class="m">section 3.8</span> فيها <span class="m">exact search</span> بالـ <span class="m">backtracking</span> لتقليل عدد الـ <span class="m">relays</span> لما السنسورات ثابتة. دي <span class="m">3</span> درجات من <span class="m">35</span>، ومظبوطة على الأمثلة الصغيرة (اتقارنت بـ <span class="m">brute force</span>)، وبطّلت تخلص على الـ <span class="m">deployment</span> الحقيقي (<span class="m">44,276 node</span> من غير <span class="m">proof</span>) — عشان كده مستخدمة على الـ <span class="m">subproblem</span> بس.</li>
+  <li>وعلى نسخة مصغرة <span class="m">10 x 10</span>، الحل الأمثل المثبت <span class="m">12</span> سنسور، والـ <span class="m">greedy</span> والـ <span class="m">GA</span> والـ <span class="m">MA</span> أعلى منه بحوالي <span class="m">27%</span>.</li>
     <li>الزم نقول بصراحة: الـ <span class="m">greedy</span> بيكسب الـ <span class="m">MA</span> في عدد السنسورات، والـ <span class="m">GA</span> على <span class="m">terrain A</span> أقل من <span class="m">random search</span> (<span class="m">p = 0.0088</span>)، والـ <span class="m">MA</span> بيكلف سنسورات أكتر على <span class="m">B</span> و <span class="m">C</span>، و <span class="m">B</span> و <span class="m">C</span> بـ <span class="m">5 seeds</span> فـ أقل <span class="m">p</span> ممكن هو <span class="m">0.0625</span>.</li>
-    <li>التقرير دلوقتي <span class="m">45</span> صفحة، <span class="m">11 figure</span>، <span class="m">5 tables</span>، <span class="m">6 references</span> (مش <span class="m">8</span>).</li>
+    <li>التقرير دلوقتي <span class="m">48</span> صفحة، <span class="m">13 figure</span>، <span class="m">5 tables</span>، <span class="m">6 references</span> (مش <span class="m">8</span>).</li>
   </ul>
 </div>
 
-<h2 class="person">Person 1 يذاكر: الـ terrain والـ LoS والإعدادات</h2>
+<h2 class="person">Person 1 - باسم هشام عصام الدين مصطفى: الـ terrain والـ LoS والإعدادات</h2>
 <div class="file">File: wsn/terrain.py + wsn/config.py</div>
 <ul>
   <li>الشبكة <span class="m">100 x 100</span> والأصل تحت شمال، <span class="m">4</span> عوائق في <span class="m">terrain A</span> (<span class="m">8,904</span> خلية فاضية) و <span class="m">base</span> عند <span class="m">(5, 5)</span>، و <span class="m">B</span> (ممرات) و <span class="m">C</span> (مبعثرة) في نفس الملف.</li>
@@ -56,7 +57,7 @@ HTML_DOC = """<!DOCTYPE html>
   <li><span class="m">config.py</span> فيه كل الأرقام: <span class="m">RS=10, RC=15, N_MAX=80, POP=30, BUDGET=40000, N_START=45, TOURNAMENT=3, CX_RATE=0.9, MUT_POS=0.15, MUT_TOGGLE=0.03, ELITE=2, LS_EVERY=5, LS_ROUNDS=8, W_COV=2, W_DISC=3</span>.</li>
 </ul>
 
-<h2 class="person">Person 2 يذاكر: الموديل والـ fitness</h2>
+<h2 class="person">Person 2 - يوسف محمد عبد العليم: الموديل والـ fitness</h2>
 <div class="file">File: wsn/model.py</div>
 <ul>
   <li>الـ <span class="m">Individual</span>: مصفوفة إحداثيات (<span class="m">80 x 2</span>) و <span class="m">flags</span> للتفعيل. <span class="m">random_individual</span> بتدي عدد محدد من السنسورات الشغالة.</li>
@@ -65,7 +66,7 @@ HTML_DOC = """<!DOCTYPE html>
   <li>مثال حساب: سنسور مفصول بيكلف <span class="m">-1 - 3 = -4</span>، وسنسور متوصل بيغطي خلية جديدة واحدة بيكسب <span class="m">+2 - 1 = +1</span>. اتختبر في <span class="m">test</span> الـ <span class="m">fitness</span>.</li>
 </ul>
 
-<h2 class="person">Person 3 يذاكر: الـ Genetic Algorithm</h2>
+<h2 class="person">Person 3 - عمرو احمد محمد: الـ Genetic Algorithm</h2>
 <div class="file">File: wsn/ga.py</div>
 <ul>
   <li>التمثيل: <span class="m">pool</span> ثابت من <span class="m">80 slot</span> (إحداثيات <span class="m">+ active</span>). عمليات: <span class="m">tournament</span> حجم <span class="m">3</span>، <span class="m">uniform crossover</span> لكل <span class="m">slot</span> باحتمال <span class="m">0.9</span>، <span class="m">mutation</span> (<span class="m">jitter</span> حتى <span class="m">3</span> خلايا باحتمال <span class="m">0.15</span>، قلب <span class="m">active</span> باحتمال <span class="m">0.03</span>)، <span class="m">elitism 2</span>، و <span class="m">repair</span> بيطلع السنسور من العائق لأقرب خلية فاضية.</li>
@@ -75,7 +76,7 @@ HTML_DOC = """<!DOCTYPE html>
   <li>الـ <span class="m">GA-rand</span> (بداية عشوائية) على <span class="m">A</span>: <span class="m">17,656 +/- 64</span> و <span class="m">0/8</span> — يعني الـ <span class="m">jittered grid</span> هي اللي بتخلي الـ <span class="m">crossover</span> يشتغل.</li>
 </ul>
 
-<h2 class="person">Person 4 يذاكر: الـ Memetic Algorithm</h2>
+<h2 class="person">Person 4 - حسن اشرف حسن السعداوى: الـ Memetic Algorithm</h2>
 <div class="file">File: wsn/ma.py</div>
 <ul>
   <li>الـ <span class="m">MA = GA + local search</span> على كل خامس <span class="m">offspring</span>: <span class="m">8</span> محاولات إصلاح، كل محاولة بتتحسب <span class="m">evaluation</span> وبتتقبل لو الـ <span class="m">fitness</span> اتحسن (<span class="m">Lamarckian</span>: الفرد المصلح بيورث).</li>
@@ -85,7 +86,7 @@ HTML_DOC = """<!DOCTYPE html>
   <li>على <span class="m">B</span>: <span class="m">17,824 +/- 2</span> و <span class="m">5/5</span>، وعلى <span class="m">C</span>: <span class="m">18,118 +/- 1</span> و <span class="m">5/5</span>. الـ <span class="m">MA</span> أحسن من الـ <span class="m">GA</span> بـ <span class="m">+51</span> على <span class="m">A</span> (<span class="m">p = 8.8e-5</span>) و <span class="m">+720.60</span> على <span class="m">B</span> و <span class="m">+119.80</span> على <span class="m">C</span>، بس <span class="m">B</span> و <span class="m">C</span> بـ <span class="m">p = 0.062</span> (أقل <span class="m">p</span> ممكن بـ <span class="m">5</span> أزواج).</li>
 </ul>
 
-<h2 class="person">Person 5 يذاكر: الـ baselines والتجارب والإحصاء و 3.8</h2>
+<h2 class="person">Person 5 - انطون مجدي سامي جاد: الـ baselines والتجارب والإحصاء و 3.8</h2>
 <div class="file">File: wsn/baselines.py + experiments/ + experiments/backtracking_relays.py</div>
 <ul>
   <li><span class="m">Random search</span>: أفراد <span class="m">grid</span> عشوائية (<span class="m">45</span> إلى <span class="m">80</span> سنسور) بنفس الميزانية، <span class="m">6 seeds</span>: تغطية <span class="m">99.97%</span> بس دايما حوالي <span class="m">80</span> سنسور، <span class="m">fitness 17,723 +/- 5</span>، <span class="m">1/6 feasible</span>.</li>
@@ -95,7 +96,7 @@ HTML_DOC = """<!DOCTYPE html>
   <li>مقارنة مع الـ <span class="m">MA</span>: على نفس المثال الصغير الـ <span class="m">exact</span> طلع <span class="m">2 relays</span> في <span class="m">0.30</span> ثانية و <span class="m">47 node</span>، والـ <span class="m">MA repair</span> وصّل الشبكة في <span class="m">13</span> محاولة (حوالي <span class="m">1 ms</span>) بتحريك <span class="m">2</span> سنسور والتغطية زادت من <span class="m">524</span> لـ <span class="m">550</span> خلية.</li>
 </ul>
 
-<h2 class="person">Person 6 يذاكر: الـ plots والـ GUI والـ runner والـ tests والتقرير</h2>
+<h2 class="person">Person 6 - احمد هشام محمد فتحي: الـ plots والـ GUI والـ runner والـ tests والتقرير</h2>
 <div class="file">File: wsn/plots.py + gui.py + wsn/run_single.py + main.py + tests/ + report</div>
 <ul>
   <li><span class="m">plots.py</span>: خريطة الانتشار (أخضر متغطي، رمادي مش متغطي، غامق عائق، خطوط اتصال، نجمة <span class="m">base</span>، برتقالي سنسور مفصول) ومنحنى التقارب <span class="m">mean +/- std</span>. خرائط الانتشار هي أحسن <span class="m">run</span> مش <span class="m">run</span> عادي، ومكتوب في الـ <span class="m">README</span>.</li>
