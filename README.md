@@ -6,6 +6,30 @@ area is fully covered (every free cell is within sensing range of at least one
 sensor) and every sensor can route data back to the base station. Obstacles
 block both sensing and communication line-of-sight (LoS).
 
+## What is in this repository
+
+- The two search methods (`wsn/ga.py`, `wsn/ma.py`) and the reference methods
+  (`wsn/baselines.py`), on the terrain and model described below.
+- A desktop interface (`gui.py`) over a headless run core (`wsn/run_single.py`).
+- The report: `WSN-Deployment-Report.pdf` at the root, with its source in
+  `report/report_draft.md` and the builder that produces the PDF in
+  `report/build/build_pdf.py`. The figures it uses are in `images/`.
+- The experiment and analysis scripts in `experiments/`, and the tests in `tests/`.
+
+## The interface
+
+```bash
+python gui.py
+```
+
+Inputs: the terrain (A, B or C), the method (GA or MA), the seed, and every
+search parameter, each one defaulting to the value in `wsn/config.py`.
+Outputs: fitness, coverage %, the connected fraction and the number of active
+sensors, then generations, evaluations, wall time and a feasibility flag,
+beside the deployment map and the fitness curve of that same run. The map sits
+next to the numbers because a single fitness value hides the difference between
+a small hole far from the base and a large one close to it.
+
 ## The model
 
 - Terrain A: 100 x 100 grid, origin at the lower left, 4 rectangular obstacles
@@ -61,14 +85,36 @@ without that.
 - Ablations: GA and MA with random initial population; MA with unguided coverage
   repair (random target cells instead of coverage holes; the connectivity repair stays guided).
 
+## The exact relay search
+
+`experiments/backtracking_relays.py` answers a smaller question exactly: given a
+fixed set of active sensors, the minimum number of relay cells that connects all
+of them to the base station. Depth-first search with iterative deepening and
+three admissible prunes (a depth bound, a distance bound, and a candidate-reach
+bound), on the same terrain and line-of-sight code as the rest of the project,
+with a brute-force check on instances small enough to enumerate.
+
+It is a reference method on that subproblem, not a method for the deployment
+problem. The answer is exact and cheap while the instance is small (1 to 3 relays
+in 2 to 114 nodes), and it does not finish on a full deployment: on terrain B with
+50 active sensors and 19 of them isolated it explored 44,276 nodes in 45 s without
+finding or disproving anything better than the greedy construction, which connects
+the same instance with 42 relays. Section 3.8 of the report has the measurements.
+Run it with `python experiments/backtracking_relays.py`, which writes
+`experiments/backtracking.json`.
+
 ## Experiments
 
 ```bash
 pip install -r requirements.txt
 python -m unittest discover tests      # 8 tests
+python gui.py                          # the desktop interface
 python main.py [seed]                  # one GA and one MA run
 python experiments/run_experiments.py  # all runs (resumable, about 1.5 h on one core, resumable)
 python experiments/analyze.py          # tables (experiments/summary.md) and plots
+python experiments/add_generation_traces.py   # per-generation curves (experiments/gen_traces.json)
+python experiments/run_sensitivity.py         # one-factor-at-a-time study
+python experiments/analyze_sensitivity.py     # its tables (experiments/sensitivity.md)
 ```
 
 Terrain A: 20 seeds for GA and MA, 6 to 8 seeds for the variants (random-init GA/MA,
@@ -210,6 +256,20 @@ highest fitness, which is a selection and not a typical run.
 | 4 | `wsn/ma.py` | the memetic local search | _name_ |
 | 5 | `wsn/baselines.py`, `experiments/` | baselines, experiments, statistics | _name_ |
 | 6 | `wsn/plots.py`, `main.py`, `tests/`, report | plots, runner, tests, documentation | _name_ |
+
+Files added since the first version of this README:
+
+| File | What it does |
+|---|---|
+| `gui.py` | the desktop interface: terrain, method and every parameter in, numbers and the deployment map out |
+| `wsn/run_single.py` | the headless single-run core the GUI calls, every parameter passed in explicitly |
+| `experiments/backtracking_relays.py` | the exact relay search of section 3.8, with `experiments/backtracking.json` as its output |
+| `experiments/make_diagrams.py` | the five report diagrams; `WSN_DIAGRAM_CAPTIONS=0` drops the caption drawn inside the image |
+| `experiments/add_generation_traces.py` | records the per-generation best-fitness curves |
+| `experiments/run_sensitivity.py`, `analyze_sensitivity.py` | the one-factor-at-a-time study and its tables |
+| `report/report_draft.md` | the report source, sections 1 to 7 |
+| `report/build/build_pdf.py` | markdown to PDF, producing `WSN-Deployment-Report.pdf` |
+| `tests/test_extra.py` | generation traces, steady-state survivors, input validation, the GUI run function |
 
 ## Development platform
 
