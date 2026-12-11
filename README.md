@@ -281,3 +281,55 @@ scipy 1.15.3 (statistics only), checked with `pip list`.
 No external dataset: the terrains are synthetic and defined in
 `wsn/terrain.py`. The problem is placement optimisation, not data fitting.
 Results hold for these three terrains only.
+
+
+## UML Class Diagram
+
+The following diagram describes the core classes of the
+WSN deployment model and their relationships.
+
+```mermaid
+classDiagram
+    class Individual {
+        +pos : ndarray
+        +active : ndarray
+        +copy()
+    }
+
+    class Terrain {
+        +size : int
+        +name : str
+        +base : tuple
+        +obstacles : list
+        +in_obstacle(x, y)
+        +free_cells()
+        +n_free()
+        +dist(p, q)
+        +los(p, q)
+        +precompute_coverage(rs)
+        +coverage_list(pos)
+    }
+
+    class WSNModel {
+        +terrain : Terrain
+        +rs : int
+        +rc : int
+        +n_max : int
+        +w_cov : float
+        +w_disc : float
+        +w_count : float
+        +n_coverable : int
+        +random_individual(rng, n_start)
+        +active_positions(ind)
+        -_graph(pts)
+        +reachable(pts)
+        +coverage_of(pts)
+        +coverage(ind)
+        +connectivity(ind)
+        +components(ind)
+        +fitness(ind)
+    }
+
+    WSNModel --> Terrain : uses
+    WSNModel ..> Individual : creates and evaluates
+```
