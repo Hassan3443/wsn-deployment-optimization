@@ -294,9 +294,74 @@ def diagram_encoding():
     save(fig, "diagram_encoding.png")
 
 
+
+
+# ---------------------------------------------------------------- class diagram
+def _cls(ax, x, y, w, title, lines, fc=GREY_BG, ec=BORDER, fs=7.0, pad=5.6, step=2.75):
+    """UML class box: a title compartment plus attribute/method lines."""
+    hh = pad + len(lines) * step
+    ax.add_patch(FancyBboxPatch((x - w / 2, y - hh / 2), w, hh,
+                                boxstyle="round,pad=0,rounding_size=0.6",
+                                fc="white", ec=ec, lw=1.0, zorder=2))
+    ax.add_patch(FancyBboxPatch((x - w / 2, y + hh / 2 - 6.0), w, 6.0,
+                                boxstyle="round,pad=0,rounding_size=0.6",
+                                fc=fc, ec=ec, lw=1.0, zorder=3))
+    ax.text(x, y + hh / 2 - 3.0, title, ha="center", va="center", fontsize=8.8,
+            fontweight="bold", color=INK, zorder=4)
+    for i, ln in enumerate(lines):
+        ax.text(x - w / 2 + 1.4, y + hh / 2 - 8.6 - i * step, ln, ha="left",
+                va="center", fontsize=fs, color=INK2, zorder=4)
+    return (x, y, w, hh)
+
+
+def diagram_classes():
+    fig, ax = canvas(10.4, 7.4)
+    P, ST = 7.2, 2.35
+    terrain = _cls(ax, 14, 56, 24, "Terrain", [
+        "size: int", "base: (x, y)", "obstacles: list",
+        "+ in_obstacle(x, y)", "+ free_cells()", "+ los(p, q)",
+        "+ precompute_coverage(rs)"], pad=P, step=ST)
+    model = _cls(ax, 50, 56, 30, "WSNModel", [
+        "terrain: Terrain", "rs, rc, n_max: int", "w_cov, w_disc: float",
+        "+ random_individual(rng, n_start)", "+ reachable(pts)",
+        "+ coverage(ind) / connectivity(ind)", "+ components(ind)",
+        "+ fitness(ind)"], pad=P, step=ST)
+    indiv = _cls(ax, 87, 56, 22, "Individual", [
+        "pos: int[80][2]", "active: bool[80]", "+ copy()"], pad=P, step=ST)
+    ga = _cls(ax, 17, 30, 28, "GA", [
+        "model: WSNModel", "pop_size, budget, elite",
+        "+ run()", "+ initial_population()", "+ _select/_crossover/_mutate"],
+        pad=P, step=ST)
+    ma = _cls(ax, 55, 30, 26, "MA  (mixin)", [
+        "ls_rounds: int = 8", "guided: bool = True", "+ local_search(ind, score)",
+        "+ _repair_coverage(ind)", "+ _repair_connectivity(ind)", "+ _nudge(ind, k, target)"],
+        fc=OK_BG, ec=OK, pad=P, step=ST)
+    mem = _cls(ax, 87, 30, 22, "MemeticAlgorithm", ["(MA, GA)"], fc=ACCENT_BG, ec=ACCENT,
+               pad=P, step=ST)
+    rs = _cls(ax, 16, 9, 26, "RandomSearch", ["model, budget, rng", "+ run()"], pad=P, step=ST)
+    runf = _cls(ax, 55, 9, 30, "run_single  (module)", [
+        "validate(params)", "run_one(params, seed)", "format_summary(result)"],
+        fc=WARM_BG, ec=WARM, pad=P, step=ST)
+
+    arrow(ax, edge(model, "l"), edge(terrain, "r"), label="owns 1", fs=6.0, ly=1.5)
+    arrow(ax, edge(model, "r"), edge(indiv, "l"), label="1 creates 0..*", fs=5.8, ly=1.6)
+    arrow(ax, (20, 39.2), (40, 43.3), label="1 uses 1", fs=6.0, lx=-3.4, ly=0.2)
+    arrow(ax, edge(ma, "l"), edge(ga, "r"), label="overrides local_search", fs=5.8, ly=1.9,
+          ls=(0, (2, 2)))
+    arrow(ax, edge(mem, "l"), edge(ma, "r"), label="inherits", fs=5.8, ly=1.7)
+    arrow(ax, edge(runf, "l"), edge(rs, "r"), label="1 builds 1", fs=6.0, ly=1.5)
+    arrow(ax, (48, 15.9), (28, 20.8), label="runs GA / MA", fs=5.9, lx=-4.4, ly=-1.4,
+          ls=(0, (2, 2)))
+    caption(ax, "The classes as they exist in the code: composition where one object owns another, "
+                "the MA mixin overriding the GA's local-search hook, and the module functions that "
+                "drive a run.", 0.9, fs=6.8)
+    save(fig, "diagram_classes.png")
+
+
 if __name__ == "__main__":
     diagram_system()
     diagram_ga()
     diagram_ma()
     diagram_usecase()
     diagram_encoding()
+    diagram_classes()

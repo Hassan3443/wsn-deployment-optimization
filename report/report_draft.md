@@ -253,6 +253,14 @@ Everything above is a single Python program, and Table 1 maps it. It needs NumPy
 
 The genetic algorithm and the memetic algorithm are not two programs. `make_ma_class()` builds a class from the GA and a mixin that overrides exactly one method, the local-search hook, which in the GA does nothing. That is why the two methods differ only where the memetic phase acts, and why a fix to the GA is automatically a fix to the MA.
 
+Figure 11 (diagram_classes.png) draws the classes as they exist in the code rather than as they might be
+designed: the model owns the terrain and creates the individuals, the GA holds a model and its own
+parameters, the memetic class is the mixin and the GA together, and the module functions that drive a
+run sit outside the classes. The mixin is drawn as a mixin, not as a superclass, because that is what
+the code does.
+
+*Figure 11. The classes as they exist in the code: composition where one object owns another, the MA mixin overriding the GA's local-search hook, and the module functions that drive a run.*
+
 ### 3.8 An exact relay search, and where backtracking belongs
 
 The report argues in section 3.1 that backtracking does not fit the deployment
@@ -368,12 +376,12 @@ better solution than the greedy one or proving that none exists. On a
 so a single node of the search costs tens of milliseconds and the tree is far
 too wide to close.
 
-Figure 11 (backtracking_nodes.png) plots nodes against instance size on a
+Figure 12 (backtracking_nodes.png) plots nodes against instance size on a
 logarithmic axis, with the stopped runs marked separately. The curve is the whole argument of this
 section: exact and cheap while the instance is small, and past a certain size
 the search does not finish at all.
 
-*Figure 11. Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately.*
+*Figure 12. Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately.*
 
 #### 3.8.5 What it costs against the repair it replaces
 

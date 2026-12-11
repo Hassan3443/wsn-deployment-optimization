@@ -23,12 +23,13 @@ FIGCAP = {
     8: ("convergence_generations_C.png", "Terrain C (scattered): the same plot."),
     9: ("sensitivity_ga.png", "Parameter sensitivity of the genetic algorithm on terrain A, one factor at a time, 5 seeds per arm."),
     10: ("sensitivity_ma.png", "Parameter sensitivity of the memetic algorithm on terrain A, one factor at a time, 5 seeds per arm."),
-    11: ("backtracking_nodes.png", "Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately."),
+    11: ("diagram_classes.png", "The classes as they exist in the code: composition where one object owns another, the MA mixin overriding the GA's local-search hook, and the module functions that drive a run."),
+    12: ("backtracking_nodes.png", "Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately."),
 }
 # figures inserted after the paragraph that mentions them (by number)
 FIG_AFTER = {"diagram_usecase.png": [1], "diagram_system.png": [2], "diagram_encoding.png": [3],
              "diagram_ga_flow.png": [4], "diagram_ma_flow.png": [5],
-             "backtracking_nodes.png": [11]}
+             "diagram_classes.png": [11], "backtracking_nodes.png": [12]}
 EXTRA_FIGS = [("4.4", [6, 7, 8]), ("4.5", [9, 10])]
 
 
