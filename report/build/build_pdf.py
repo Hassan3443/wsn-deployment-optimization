@@ -229,16 +229,16 @@ def main():
         for n, c, hid in sorted(lot))
 
     TEAM = [
-        ("حسن اشرف حسن السعداوى", "212400301"),
-        ("باسم هشام عصام الدين مصطفى", "20240194"),
-        ("احمد هشام محمد فتحي", "212231148"),
-        ("يوسف محمد عبد العليم", "20230695"),
-        ("انطون مجدي سامي جاد", "212400179"),
-        ("عمرو احمد محمد", "212130620"),
+        ("Hassan Ashraf Hassan Elsaadawy", "212400301"),
+        ("Basem Hesham Essam El-Din Mostafa", "20240194"),
+        ("Ahmed Hesham Mohamed Fathy", "212231148"),
+        ("Youssef Mohamed Abdel-Alim", "20230695"),
+        ("Anton Magdy Samy Gad", "212400179"),
+        ("Amr Ahmed Mohamed", "212130620"),
     ]
     team_rows = "".join(
         f'<tr><td class="tn">{k}</td>'
-        f'<td class="nm" lang="ar" dir="rtl">{html.escape(nm)}</td>'
+        f'<td class="nm">{html.escape(nm)}</td>'
         f'<td class="id" dir="ltr">{sid}</td></tr>'
         for k, (nm, sid) in enumerate(TEAM, 1))
 
@@ -295,8 +295,8 @@ p.ref {{ margin-left: 1.4em; text-indent: -1.4em; text-align: left; hyphens: non
   border-top: 0.5pt solid #999; border-bottom: 0.5pt solid #333; }}
 .titlepage table.team td {{ border-top: none; border-bottom: 0.5pt solid #ccc; padding: 4.5pt 4pt; }}
 .titlepage table.team td.tn {{ width: 1cm; color: #666; }}
-.titlepage table.team td.nm {{ font-family: "Noto Naskh Arabic"; font-size: 11.5pt;
-  text-align: right; direction: rtl; padding-right: 6pt; }}
+.titlepage table.team td.nm {{ font-family: "C059", "Liberation Serif", serif;
+  font-size: 11pt; text-align: left; padding-left: 6pt; }}
 .titlepage table.team td.id {{ font-family: "Liberation Serif"; font-size: 10.5pt;
   text-align: center; direction: ltr; letter-spacing: 0.2pt; }}
 .titlepage table.team td.fill {{ border-bottom: 0.6pt solid #666; }}
@@ -329,10 +329,7 @@ table.toctab td.pg a::after {{ content: target-counter(attr(href), page); }}
     <thead><tr><th>#</th><th>Name</th><th>Student ID</th></tr></thead>
     <tbody>{team_rows}</tbody>
   </table>
-  <div class="meta">
-    <div class="line">Level and section: <span class="fillline">&nbsp;</span></div>
-    <div class="line">10 December 2026</div>
-  </div>
+
 </div>
 
 <div class="toc">

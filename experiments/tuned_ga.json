@@ -1,0 +1,98 @@
+{
+ "config": {
+  "pop_size": 12,
+  "tournament": 5,
+  "survivor": "steady",
+  "elite": 2,
+  "cx_rate": 0.9,
+  "mut_pos": 0.15,
+  "mut_toggle": 0.03,
+  "n_start": 45,
+  "n_max": 80,
+  "budget": 40000,
+  "rs": 10,
+  "rc": 15
+ },
+ "runs": [
+  {
+   "seed": 0,
+   "fitness": 17745.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 63,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 38.7
+  },
+  {
+   "seed": 1,
+   "fitness": 17742.0,
+   "coverage": 0.9996630727762803,
+   "connectivity": 1.0,
+   "sensors": 60,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 37.1
+  },
+  {
+   "seed": 2,
+   "fitness": 17749.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 59,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 37.6
+  },
+  {
+   "seed": 3,
+   "fitness": 17745.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 63,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 39.3
+  },
+  {
+   "seed": 4,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 38.4
+  },
+  {
+   "seed": 5,
+   "fitness": 17749.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 59,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 38.4
+  },
+  {
+   "seed": 6,
+   "fitness": 17751.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 57,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 35.9
+  },
+  {
+   "seed": 7,
+   "fitness": 17747.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 38.3
+  }
+ ]
+}
