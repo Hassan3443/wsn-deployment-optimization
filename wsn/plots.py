@@ -6,9 +6,9 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Circle
 
 
-def plot_deployment(model, ind, path, title):
+def draw_deployment(ax, model, ind, title):
+    """Draw one deployment on an existing Axes (used by plot_deployment and the GUI)."""
     t = model.terrain
-    fig, ax = plt.subplots(figsize=(7, 7), dpi=130)
     grid = np.ones((t.size, t.size, 3)) * 0.96   # uncovered free cells: light grey
     model.coverage(ind)   # fills model._scratch from the base-connected sensors
     cov = (model._scratch & model._coverable).reshape(t.size, t.size)
@@ -42,6 +42,11 @@ def plot_deployment(model, ind, path, title):
                  f"connected {conn_frac*100:.1f}%", fontsize=10)
     ax.set_xlim(-1, t.size); ax.set_ylim(-1, t.size)
     ax.legend(loc="upper right", fontsize=8)
+
+
+def plot_deployment(model, ind, path, title):
+    fig, ax = plt.subplots(figsize=(7, 7), dpi=130)
+    draw_deployment(ax, model, ind, title)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -66,6 +71,95 @@ def plot_convergence(curves, labels, path, budget):
     ax.set_ylim(bottom=ax.get_ylim()[0])
     ax.grid(alpha=0.3)
     ax.legend(fontsize=8, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def draw_convergence_generations(ax, curves, title):
+    """Draw mean best fitness so far against the generation index on an existing Axes.
+
+    curves: name -> list of per-generation traces (one per run). Each algorithm
+    keeps its own length: GA and MA finish at different generation counts because
+    local search spends evaluations, and the budget, not the generation count,
+    is what they share.
+    """
+    colors = {"GA": "#2563eb", "MA": "#dc2626", "GA-rand": "#60a5fa",
+              "MA-rand": "#f87171", "MA-unguided": "#f59e0b", "RS": "#6b7280"}
+    drawn = []
+    for name, runs in curves.items():
+        n = min(len(r) for r in runs)
+        arr = np.array([r[:n] for r in runs], dtype=float)
+        x = np.arange(n)
+        m = arr.mean(axis=0)
+        sd = arr.std(axis=0, ddof=1) if len(runs) > 1 else np.zeros(n)
+        ax.plot(x, m, color=colors.get(name), lw=1.8, label=f"{name} ({len(runs)} runs)")
+        ax.fill_between(x, m - sd, m + sd, color=colors.get(name), alpha=0.12)
+        drawn.append((name, x, m, sd, colors.get(name)))
+    ax.set_xlabel("generation")
+    ax.set_ylabel("best fitness so far")
+    ax.set_title(title, fontsize=9)
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8, loc="lower right")
+
+    # both methods are close to their final fitness within the first ~100
+    # generations, so the whole-run axis hides the interesting part: add a
+    # zoom on the opening generations when the run is much longer than that.
+    longest = max((d[1][-1] for d in drawn if len(d[1])), default=0)
+    zoom = 150
+    if longest > 3 * zoom:
+        ins = ax.inset_axes([0.42, 0.24, 0.55, 0.46])
+        for name, x, m, sd, col in drawn:
+            k = min(len(x), zoom + 1)
+            ins.plot(x[:k], m[:k], color=col, lw=1.4)
+            ins.fill_between(x[:k], m[:k] - sd[:k], m[:k] + sd[:k], color=col, alpha=0.12)
+        ins.set_xlim(0, zoom)
+        lo = min(d[2][0] for d in drawn)
+        hi = max(d[2][:zoom + 1].max() for d in drawn)
+        pad = (hi - lo) * 0.06
+        ins.set_ylim(lo - pad, hi + pad)
+        ins.tick_params(labelsize=7, length=2)
+        ins.grid(alpha=0.25)
+        ins.set_title(f"first {zoom} generations", fontsize=7.5)
+        for side in ("top", "right"):
+            ins.spines[side].set_visible(True)
+            ins.spines[side].set_linewidth(0.7)
+
+
+def plot_convergence_generations(curves, path, title):
+    fig, ax = plt.subplots(figsize=(7.2, 4.4), dpi=130)
+    draw_convergence_generations(ax, curves, title)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def plot_sensitivity(arms, method, path, title):
+    """One panel per metric; arms on the y axis, mean +/- 1 std as a bar with an
+    error bar, so every parameter arm can be read against the baseline.
+
+    arms: list of (label, dict of metrics) in the order to draw.
+    """
+    metrics = [("fitness", "fitness", 1.0), ("coverage", "coverage %", 100.0),
+               ("sensors", "sensors", 1.0)]
+    fig, axes = plt.subplots(1, 3, figsize=(11, 0.42 * len(arms) + 1.6), dpi=130)
+    y = np.arange(len(arms))[::-1]
+    labels = [a[0] for a in arms]
+    for ax, (key, name, scale) in zip(axes, metrics):
+        m = np.array([a[1][key][0] * scale for a in arms])
+        sd = np.array([a[1][key][1] * scale for a in arms])
+        base = m[0]
+        colors = ["#1f2937"] + ["#2563eb" if abs(v - base) < 1e-9 else "#dc2626"
+                                for v in m[1:]]
+        ax.barh(y, m - (m.min() - (m.max() - m.min()) * 0.15) if key == "fitness" else m,
+                xerr=sd, color=colors, alpha=0.85,
+                left=(m.min() - (m.max() - m.min()) * 0.15) if key == "fitness" else 0)
+        ax.set_yticks(y)
+        ax.set_yticklabels(labels if key == "fitness" else [])
+        ax.set_xlabel(name, fontsize=9)
+        ax.tick_params(axis="x", labelsize=8)
+        ax.grid(alpha=0.25, axis="x")
+    axes[0].set_title(f"{title}: mean +/- 1 std over 5 seeds (bar 1 = baseline)", fontsize=10)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)

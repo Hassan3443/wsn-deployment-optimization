@@ -1,0 +1,409 @@
+{
+ "config": {
+  "rc": 15,
+  "node_cap": 400000,
+  "time_cap": 5.0
+ },
+ "size_series": [
+  {
+   "sensors": 2,
+   "connected_at_root": 0,
+   "root_lower_bound": 1,
+   "greedy_upper_bound": 1,
+   "relays": 1,
+   "relay_cells": [
+    [
+     9,
+     15
+    ]
+   ],
+   "nodes": 2,
+   "candidates_tried": 1,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.019,
+   "size": 24
+  },
+  {
+   "sensors": 2,
+   "connected_at_root": 0,
+   "root_lower_bound": 1,
+   "greedy_upper_bound": 2,
+   "relays": 1,
+   "relay_cells": [
+    [
+     11,
+     14
+    ]
+   ],
+   "nodes": 6,
+   "candidates_tried": 5,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.041,
+   "size": 28
+  },
+  {
+   "sensors": 2,
+   "connected_at_root": 0,
+   "root_lower_bound": 1,
+   "greedy_upper_bound": 2,
+   "relays": 2,
+   "relay_cells": [
+    [
+     9,
+     15
+    ],
+    [
+     25,
+     16
+    ]
+   ],
+   "nodes": 32,
+   "candidates_tried": 30,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.179,
+   "size": 32
+  },
+  {
+   "sensors": 2,
+   "connected_at_root": 0,
+   "root_lower_bound": 2,
+   "greedy_upper_bound": 3,
+   "relays": 2,
+   "relay_cells": [
+    [
+     9,
+     15
+    ],
+    [
+     19,
+     26
+    ]
+   ],
+   "nodes": 25,
+   "candidates_tried": 24,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.151,
+   "size": 36
+  },
+  {
+   "sensors": 2,
+   "connected_at_root": 0,
+   "root_lower_bound": 2,
+   "greedy_upper_bound": 3,
+   "relays": 2,
+   "relay_cells": [
+    [
+     9,
+     15
+    ],
+    [
+     21,
+     24
+    ]
+   ],
+   "nodes": 47,
+   "candidates_tried": 46,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.313,
+   "size": 40
+  },
+  {
+   "sensors": 2,
+   "connected_at_root": 0,
+   "root_lower_bound": 2,
+   "greedy_upper_bound": 3,
+   "relays": 3,
+   "relay_cells": [
+    [
+     9,
+     15
+    ],
+    [
+     16,
+     28
+    ],
+    [
+     30,
+     23
+    ]
+   ],
+   "nodes": 114,
+   "candidates_tried": 112,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.504,
+   "size": 48
+  }
+ ],
+ "sensor_series": [
+  {
+   "sensors": 1,
+   "connected_at_root": 0,
+   "root_lower_bound": 2,
+   "greedy_upper_bound": 2,
+   "relays": 2,
+   "relay_cells": [
+    [
+     12,
+     13
+    ],
+    [
+     23,
+     23
+    ]
+   ],
+   "nodes": 3,
+   "candidates_tried": 2,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.028,
+   "size": 40,
+   "n_sensors": 1
+  },
+  {
+   "sensors": 2,
+   "connected_at_root": 0,
+   "root_lower_bound": 2,
+   "greedy_upper_bound": 3,
+   "relays": 2,
+   "relay_cells": [
+    [
+     9,
+     15
+    ],
+    [
+     21,
+     24
+    ]
+   ],
+   "nodes": 47,
+   "candidates_tried": 46,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.31,
+   "size": 40,
+   "n_sensors": 2
+  },
+  {
+   "sensors": 3,
+   "connected_at_root": 0,
+   "root_lower_bound": 2,
+   "greedy_upper_bound": 4,
+   "relays": 2,
+   "relay_cells": [
+    [
+     12,
+     13
+    ],
+    [
+     23,
+     23
+    ]
+   ],
+   "nodes": 393,
+   "candidates_tried": 392,
+   "aborted": false,
+   "exact": true,
+   "seconds": 1.857,
+   "size": 40,
+   "n_sensors": 3
+  },
+  {
+   "sensors": 4,
+   "connected_at_root": 0,
+   "root_lower_bound": 2,
+   "greedy_upper_bound": 2,
+   "relays": 2,
+   "relay_cells": [
+    [
+     7,
+     16
+    ],
+    [
+     12,
+     30
+    ]
+   ],
+   "nodes": 3,
+   "candidates_tried": 2,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.033,
+   "size": 40,
+   "n_sensors": 4
+  }
+ ],
+ "wall_series": [
+  {
+   "sensors": 2,
+   "connected_at_root": 0,
+   "root_lower_bound": 1,
+   "greedy_upper_bound": 2,
+   "relays": 1,
+   "relay_cells": [
+    [
+     11,
+     14
+    ]
+   ],
+   "nodes": 4,
+   "candidates_tried": 3,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.029,
+   "size": 28
+  },
+  {
+   "sensors": 2,
+   "connected_at_root": 0,
+   "root_lower_bound": 1,
+   "greedy_upper_bound": 3,
+   "relays": 2,
+   "relay_cells": [
+    [
+     9,
+     15
+    ],
+    [
+     24,
+     15
+    ]
+   ],
+   "nodes": 29,
+   "candidates_tried": 27,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.153,
+   "size": 32
+  },
+  {
+   "sensors": 2,
+   "connected_at_root": 0,
+   "root_lower_bound": 2,
+   "greedy_upper_bound": 3,
+   "relays": null,
+   "relay_cells": null,
+   "nodes": 5076,
+   "candidates_tried": 5075,
+   "aborted": true,
+   "exact": false,
+   "seconds": 4.787,
+   "size": 40
+  },
+  {
+   "sensors": 2,
+   "connected_at_root": 0,
+   "root_lower_bound": 2,
+   "greedy_upper_bound": 5,
+   "relays": 3,
+   "relay_cells": [
+    [
+     9,
+     15
+    ],
+    [
+     16,
+     28
+    ],
+    [
+     30,
+     23
+    ]
+   ],
+   "nodes": 82,
+   "candidates_tried": 80,
+   "aborted": false,
+   "exact": true,
+   "seconds": 0.371,
+   "size": 48
+  }
+ ],
+ "real": {
+  "B": {
+   "sensors": 49,
+   "connected_at_root": 31,
+   "root_lower_bound": 4,
+   "greedy_upper_bound": 42,
+   "relays": null,
+   "relay_cells": null,
+   "nodes": 44276,
+   "candidates_tried": 44275,
+   "aborted": true,
+   "exact": false,
+   "seconds": 45.527,
+   "terrain": "B",
+   "ga_seed": 0,
+   "ga_budget": 1500,
+   "active_sensors": 50,
+   "connected_sensors": 31,
+   "disconnected": true
+  }
+ },
+ "ma_compare": {
+  "size": 40,
+  "sensors": 2,
+  "exact_relays": 2,
+  "exact_nodes": 47,
+  "exact_seconds": 0.304,
+  "exact_exact": true,
+  "ma_repair_calls": 13,
+  "ma_seconds": 0.00103,
+  "ma_components_left": 1,
+  "ma_sensors_moved": 2,
+  "coverage_before": 524,
+  "coverage_after": 550,
+  "coverage_after_all_sensors": 550
+ },
+ "verify": [
+  {
+   "size": 16,
+   "n": 2,
+   "wall": false,
+   "search": 0,
+   "brute_force": 0,
+   "nodes": 1,
+   "agree": true
+  },
+  {
+   "size": 20,
+   "n": 2,
+   "wall": false,
+   "search": 1,
+   "brute_force": 1,
+   "nodes": 2,
+   "agree": true
+  },
+  {
+   "size": 16,
+   "n": 2,
+   "wall": true,
+   "search": 1,
+   "brute_force": 1,
+   "nodes": 3,
+   "agree": true
+  },
+  {
+   "size": 20,
+   "n": 3,
+   "wall": true,
+   "search": 1,
+   "brute_force": 1,
+   "nodes": 27,
+   "agree": true
+  },
+  {
+   "size": 24,
+   "n": 2,
+   "wall": true,
+   "search": 1,
+   "brute_force": 1,
+   "nodes": 9,
+   "agree": true
+  }
+ ]
+}

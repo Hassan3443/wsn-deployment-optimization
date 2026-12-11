@@ -1,0 +1,757 @@
+# Wireless Sensor Network Deployment Optimisation
+### Genetic Algorithm and Memetic Algorithm. AI310/CS361, project idea 21
+
+Draft of sections 1 to 6 with appendices A to C. The figures are referenced by number and file name and are not yet embedded.
+
+---
+
+## 1. Introduction and Overview
+
+### 1.1 The problem this project solves
+
+A wireless sensor network is a set of small, battery-powered devices that report measurements to a base station, usually over several hops rather than direct links. Before anything is deployed, two questions have to be answered: where do the sensors go, and how many are needed. Both are decided here for a 100 x 100 grid with rectangular obstacles. A placement is acceptable when every free cell of the grid is within sensing range of at least one sensor, every sensor that is switched on can reach the base station through the multi-hop communication graph, and the number of sensors is as small as possible.
+
+The three requirements pull against each other. Spreading sensors out covers more area but breaks links between them; clustering them keeps the network connected but leaves holes; adding sensors fixes both but costs more. Obstacles make this harder because they block line of sight, so a sensor behind a block covers nothing of what lies beyond it, and two sensors on opposite sides of a wall cannot hear each other however close they are in straight-line distance.
+
+The project solves this placement problem twice, with a genetic algorithm (GA) and with a memetic algorithm (MA) that adds a local repair phase to the GA, and compares the two under an identical budget of 40,000 fitness evaluations. A random search and two greedy constructive heuristics are run as reference points, so that the evolutionary results can be read against methods that need no tuning.
+
+The search is necessary rather than convenient. The greedy baseline needs between 61 and 72 sensors on the three terrains, and choosing 61 sensor positions out of the 8,904 free cells of the main terrain has on the order of 10^157 combinations before the connectivity constraint removes any of them. No exact method is practical at that size, which is why the project studies heuristics and why the evaluation budget, not the number of generations, is what every method is given.
+
+### 1.2 Why it matters
+
+Coverage and connectivity are the two properties that decide whether a sensor network is useful at all, and both are treated as quality-of-service indices in the literature [1]. A deployment that leaves cells unobserved cannot report what happens there, and a sensor that cannot reach the base station is a sensor whose measurements are lost, whatever it covers. The third quantity, the number of sensors, is the deployment cost: it is the hardware bill and it is also the maintenance burden, since every extra node is another battery to replace.
+
+The same decision appears in practice under different names. Monitoring a building, a field, or an industrial site with a fixed budget of nodes, planning where gateways or access points go, and deciding how many nodes a coverage requirement needs are all the same placement problem with different radio models. What changes between them is the propagation model and the cost function, not the structure of the search. That is why the results here are about the search methods as much as about the three terrains they were run on.
+
+### 1.3 Main functionalities
+
+The program is a Python application with a desktop GUI. From the user's side it does the following.
+
+- **Choose an instance.** Three terrains are available: A (four rectangular blocks), B (three long walls with gaps) and C (ten small scattered blocks). All three are 100 x 100 with the base station at (5, 5).
+- **Set every parameter of the search.** Terrain, method (GA or MA), random seed, population size, evaluation budget, tournament size, crossover rate, survivor selection (generational or steady-state), elitism, the coordinate jitter rate, the add/remove rate, the sensing and communication ranges, the size of the sensor pool, the number of sensors in the initial grid layout, and, for the MA, how often the local search runs and how many repairs it tries each time. The GUI's defaults are the project's defaults, and every field maps to a named constant in `wsn/config.py`.
+- **Run one search and read the result.** The window reports fitness, coverage, the connected fraction and the number of active sensors as headline numbers, with generations used, fitness evaluations spent, wall time and a feasibility indicator underneath. It draws the resulting deployment (sensors, coverage, obstacles, links to the base station) next to the fitness curve of that same run, so the number and the picture are always the same run.
+- **Reproduce a run.** The same seed and parameters give the same result, which is what makes the reported numbers checkable.
+- **Run the full experiment from the command line.** `python main.py` runs one GA and one MA, `experiments/run_experiments.py` produces every run behind the report (resumable, about 1.5 hours on one core), and `experiments/analyze.py` rebuilds the tables and plots. The test suite runs with `python -m unittest discover tests`.
+
+### 1.4 Similar applications
+
+No off-the-shelf product was found that solves this exact problem, which is the minimum-sensor placement problem with both coverage and connectivity as constraints and a search method as the solver. The tools below are the nearest categories, each described from its own documentation. Two of them plan deployments, three of them simulate a deployment that is already given.
+
+**ns-3** (https://www.nsnam.org/about/). A discrete-event network simulator, in its own description "targeted primarily for research and educational use", with models for Wi-Fi, WiMAX and LTE, routing protocols such as OLSR and AODV, and a real-time scheduler for emulation. It answers the question "how do these protocols behave on this topology". The topology is written into the simulation script by the user, so the placement decision is outside the tool, and there is no coverage objective to optimise.
+
+**OMNeT++** (https://omnetpp.org/intro/). An "extensible, modular, component-based C++ simulation library and framework, primarily for building network simulators", with sensor networks supported through separate model frameworks and the INET Framework as its standard protocol library. Like ns-3 it is a platform for simulating a network someone else has specified: models are written in NED and C++, and nothing in the framework chooses positions or scores a layout.
+
+**Cooja, the Contiki-NG simulator** (https://docs.contiki-ng.org/en/master/doc/tutorials/Running-Contiki-NG-in-Cooja.html). The simulator shipped with Contiki-NG. A simulation is created, motes are added, and the network panel, mote output, timeline and radio messages show what real node firmware does on the layout the user made. Its subject is protocol and firmware behaviour, so it neither measures coverage of an area nor searches over placements.
+
+**iBwave Design** (https://www.ibwave.com/products/ibwave-design). Commercial wireless network design software for indoor and outdoor environments. It predicts coverage, throughput and capacity in three dimensions from floor plans or CAD, using propagation models and a component database, and it advertises "AI-powered building modeling, automatic AP and small cell placement, cable alignment, and built-in error checking", with coverage maps, KPI compliance reports and a bill of materials as output. This is the closest commercial analogue, and the only tool here that places equipment automatically. The differences are the domain and the form: iBwave designs Wi-Fi, DAS, private LTE/5G and public safety systems for buildings and campuses with licensed RF propagation models and a hardware catalogue, while this project is an open implementation of the minimum-sensor coverage and connectivity problem with a GA and an MA compared under a fixed evaluation budget.
+
+**NeoSensors Network Planner** (https://neosensors.com/network-planner). A free browser-based coverage planner for LoRaWAN, NB-IoT and 915 MHz mesh. The user clicks the map to drop a gateway or base station, chooses one of five propagation models (Okumura-Hata, COST-231 Hata, free space, log-distance, ITU indoor), sets terrain and device parameters, and reads the resulting coverage zone; an elevation profile checks line of sight, and projects export to JSON or PNG. Gateway placement is manual, one click per site. The tool predicts radio coverage for a chosen site list; it does not search over placements and has no sensor-count objective.
+
+A sixth tool was read and is close enough to mention: Tetcos NetSim's IoT and WSN module (https://www.tetcos.com/netsim-iot.html) models a sensor network behind a 6LoWPAN gateway with 802.15.4 PHY and MAC, AODV and RPL routing and per-node energy, and offers a quick-placement utility for building large deployments. It places nodes for convenience and then simulates the stack, without optimising the layout.
+
+### 1.5 Literature review
+
+**Minimum-sensor deployment with connectivity.** Rebai, Le Berre, Snoussi, Hnaien and Khoukhi [2] solve the closest problem statement to this one: cover a sensing area with the minimum number of sensors while keeping the deployed sensors connected. They show the problem reduces to a two-dimensional critical coverage problem, which is NP-complete, and give three methods: an integer linear program solved exactly with CPLEX, a local search, and a genetic algorithm. On small and medium instances the exact model returns the optimum, and all three methods outperform regular deployment patterns such as the square grid, the hexagon and the triangular lattice. Their model is continuous with a distance-based link condition and no obstacles. The present project keeps their objective and their comparison between a local search and a GA, but works on a discrete grid with opaque obstacles, and adds a memetic algorithm and an evaluation budget that all methods share.
+
+**Obstacles blocking both sensing and communication.** de Assis, Rodrigues, Galvao and Afonso [1] treat the same coverage and connectivity problem with a feature that matters here: opaque obstacles that impair both sensing and communication. They tessellate the free space with polygon operations, define CR-visibility to decide how much of a polygon one sensor covers, and formulate the minimum-sensor deployment as an integer linear program with two alternative sets of connectivity constraints, one necessary and sufficient and one only sufficient but with linearly growing size. They then solve an unconstrained version of the problem with a GA over integer variables. Two of their findings bear directly on this project. A GA started from random initialisation needs more sensors than the ILP solution, and seeding its initial population with that ILP solution lets it find a placement with fewer sensors. This is the same effect the grid-based initial population and the memetic repair phase are built around, reached here without an exact solver. Their work has no memetic local search and does not compare a GA and an MA under a matched budget.
+
+**Memetic algorithms for coverage.** Yoon and Kim [3] derive upper and lower bounds on the coverage of a two-dimensional static deployment and use them to estimate coverage quickly under the assumption that sensor disks intersect only in pairs. The estimate is cheap enough to be called inside a local search, which is embedded in a memetic algorithm that deploys a given set of sensors for maximum coverage, and they report better speed and coverage than earlier methods. Their result supports the architecture used here, where the local search inside the MA is what makes coverage optimisation affordable, though the objective is inverted: they maximise coverage for a fixed number of sensors, while this project minimises sensors under a coverage and connectivity requirement. They also estimate coverage where this project computes it exactly on the grid.
+
+Chen, Li and Yue [4] model coverage control as a multi-objective problem over network coverage, effective node utilisation and residual energy, and solve it with MOCADMA, a memetic algorithm with a dynamic local search and matrix-form chromosomes. It shows the memetic pattern applied to more than one objective, and it is the natural reference for the future step of replacing this project's single weighted objective with a Pareto formulation.
+
+Chen, Mukhopadhyay, Chuang, Lin, Liao, Wang and Jiang [5] formulate permanent full coverage as a hybrid of disjoint set covers and dynamic coverage maintenance, and solve it with Hy-MFCO: a memetic algorithm whose dynamic chromosome structure builds disjoint sets, plus a heuristic recursive algorithm that wakes hibernating nodes when a set fails. It was validated on a real test-bed and in simulation. It belongs to the same metaheuristic family but decides something different, namely which sensors are awake over time rather than where they are placed, which makes it the citation for memetic algorithms in WSN coverage as a class and a contrast for the fact that this problem has no time dimension.
+
+**The coverage and connectivity threshold.** Zhang and Hou [6] prove that if the radio range is at least twice the sensing range, complete coverage of a convex area implies connectivity among the working nodes, derive optimality conditions for choosing a working subset, and build the decentralised OGDC density control algorithm on them. This is the result the ranges in this project are chosen against. With a sensing range of 10 and a communication range of 15 the ratio is 1.5, below the threshold of 2, and the terrain is not convex, so coverage does not imply connectivity here and connectivity has to be a term in the objective rather than an assumption.
+
+### 1.6 The gap this project addresses
+
+Taken together, the six papers cover the objective [2], the obstacle model [1], the memetic architecture [3], [4], [5] and the theoretical condition that makes connectivity a separate constraint [6]. None of them compares a genetic algorithm and a memetic algorithm on the minimum-sensor coverage and connectivity problem with line-of-sight obstacles under an evaluation budget that both methods share. That comparison, on three terrains, with a random search and two greedy heuristics as reference points, is what this project adds. The claim is deliberately modest: no method from the literature was reimplemented or run, so the results here are not claimed to be better than any of them. The six entries are listed in section 6.2.
+
+
+## 2. Proposed Solution and Dataset
+
+### 2.1 The solution as the user sees it
+
+The user describes the site once and then asks the program for a deployment. Describing the site means choosing one of the three built-in terrains, which fixes the grid, the obstacles and the base station. Asking for a deployment means pressing one button, having set the method and the parameters if the defaults are not wanted.
+
+The answer is a placement: a set of grid cells where sensors stand, each either switched on or not, together with the consequences of that choice. The window shows the number that the search maximises (fitness), the two constraints that define a usable deployment (coverage of the free cells, and the fraction of active sensors that can reach the base station), and the quantity the user is trying to keep small (the number of active sensors). A deployment is marked feasible when coverage is 100 percent and every active sensor is connected, and only then does it satisfy the statement of the problem in section 1.1.
+
+Alongside the numbers, the window draws the placement: obstacles, covered and uncovered cells, sensor positions, the links that make up the communication graph, the base station, and any sensor that is switched on but cut off from the network. The two views are of the same run, which matters because a single fitness value hides the difference between a deployment with a small hole far from the base and a deployment with a disconnected cluster.
+
+### 2.2 The solution as the system sees it
+
+Under the GUI the program is a small pipeline. A terrain object is built from a size, a list of obstacle rectangles and a base station, and it precomputes, once per sensing range, the list of cells that a sensor on each free cell would cover, taking both distance and line of sight into account. That precomputation is the main design decision behind the runtime: after it, evaluating a candidate costs one array union over the coverage lists of its active sensors instead of a fresh geometric test per sensor and cell. The line-of-sight test between two cells is cached for the same reason.
+
+A candidate solution, called an individual, is a pool of 80 slots, each holding an integer grid cell and an active flag. The pool size is fixed so that crossover always pairs slots with slots and never has to align strings of different length; the number of sensors actually used is free, because the fitness pays one point per active sensor. The fitness adds 2 points for every free cell covered by a sensor that can reach the base station, subtracts 1 point per active sensor, and subtracts a further 3 points for every active sensor that cannot reach the base station. Only cells covered from the connected part of the network earn points, so a sensor that covers a lot but is cut off earns nothing for that coverage and is penalised for being on. The connectivity graph itself is built with a breadth-first search from the base station over sensor pairs within the communication range that also have line of sight.
+
+On top of that the two searches run: the GA applies elitism, tournament selection, uniform crossover, mutation and an obstacle repair, and the MA adds a local search that tries a small number of targeted repairs on every fifth offspring and writes an improved repair back into the individual. Both stop when the evaluation budget of 40,000 fitness evaluations is spent, so neither is given an advantage in the number of candidate solutions it may score. The same individual, model and terrain objects are used by the GUI, by the command-line runner and by the experiment script, so what the user sees in the window is produced by exactly the code that produced the reported tables.
+
+### 2.3 Inputs and outputs
+
+**Inputs.** A terrain (A, B or C, which fixes the grid, the obstacles and the base station); a method (GA or MA); a random seed; the sensing range and the communication range; the size of the sensor pool; the number of sensors in the initial grid layout; the population size; the evaluation budget; the tournament size; the crossover rate; the survivor selection rule (generational or steady-state); the elitism count; the per-slot coordinate jitter rate and the per-slot add/remove rate; and, for the MA only, how often the local search runs and how many repairs it tries per call. The default values are the ones in `wsn/config.py`, and the GUI exposes each of them as one field.
+
+**Outputs.** For a single run: fitness, coverage fraction, connected fraction, number of active sensors, generations used, fitness evaluations spent, wall time, and a feasibility flag, plus the deployment itself and the best-fitness-per-generation trace. For the full experiment: `experiments/results.json` holds one record per run with its configuration, `experiments/summary.md` holds the tables, and `images/` holds the convergence and deployment figures. Every run records the number of evaluations it actually spent, and a check in the report confirms that this number equals the budget for every GA, MA and random-search run.
+
+### 2.4 The terrain model
+
+The terrain is a square grid of 100 x 100 integer cells with the origin at the lower left, x to the right and y up. Obstacles are axis-aligned rectangles given as (x0, y0, x1, y1) with an inclusive lower and an exclusive upper bound, and a cell inside an obstacle is neither usable by a sensor nor coverable. A sensor may stand only on a free cell. Coverage and communication are both Euclidean with hard line of sight: a cell is covered by a sensor when its centre is within the sensing range of 10 and the straight segment between the two does not cross an obstacle, and two sensors can exchange data when they are within the communication range of 15 and that segment is clear. Obstacles therefore block sensing and communication alike, which is what makes the placement problem non-trivial: a wall casts a shadow in both.
+
+The line-of-sight test samples the segment four times per cell of its length, rounds each sample to the nearest cell, and fails if any sample lands in an obstacle. The two endpoints are put in a fixed order before sampling, so the test is symmetric: if one sensor can see another, the other can see it back. This symmetry is checked by a unit test, because an asymmetric link would make the communication graph directed and the connectivity count meaningless.
+
+The base station sits at (5, 5) on all three terrains and is never inside an obstacle; the constructor refuses to build a terrain where it would be. Connectivity is counted as the fraction of active sensors that have a multi-hop path to the base station.
+
+The three terrains differ only in their obstacles. Terrain A, the main one, has four blocks: (30, 20, 45, 40), (60, 55, 80, 75), (10, 60, 22, 78) and (55, 10, 70, 22), leaving 8,904 free cells of the 10,000. Terrain B is three long walls with gaps, (25, 0, 30, 70), (50, 30, 55, 100) and (75, 0, 80, 70), which produce long shadows and narrow corridors, leaving 8,950 free cells. Terrain C has ten small blocks arranged in a rough grid, leaving 9,096 free cells. A is the terrain used for the main experiment; B and C exist to check that a conclusion drawn on one obstacle layout survives two very different ones.
+
+### 2.5 The dataset question
+
+There is no external dataset, and none would help. The task is placement optimisation, not data fitting: the input is a geometric instance, not a sample of observations, and a "training set" has no meaning here. The instances are therefore generated: three terrains defined in code, plus a fixed set of random seeds, 20 for the GA and 20 for the MA on terrain A, 6 to 8 for the ablation variants, and 5 for each method on B and C. Each seed produces one independent run, and the same seed list is used for the GA and the MA, so the two methods are compared on paired runs rather than on two unrelated samples.
+
+This is appropriate for the problem for two reasons. The instance is fully specified by the terrain file, so anyone can regenerate it exactly, which makes every reported number reproducible from the repository. And the randomness that needs averaging over is the search's own, not the world's: different seeds are different starting populations and different random draws, which is exactly the variation a comparison between two stochastic methods has to account for.
+
+The honest limitation is that results hold for these three terrains only. Three obstacle layouts are not a sample of deployment sites, and nothing in the report claims that the ranking of the two methods generalises to every geometry. Terrains B and C were added precisely because A alone would be one instance, and their five seeds cannot support significance testing, only a check of direction.
+
+### 2.6 Use-case diagram
+
+Figure 1 (diagram_usecase.png) shows the six use cases from the user's side: choose a terrain, set the search parameters, run the genetic algorithm, run the memetic algorithm, view the deployment map, and view the fitness curve. The actor is the student or the marker running the program; the system boundary contains the optimiser and the two views.
+
+*Figure 1. Use cases: the student or marker as the actor, six use cases inside the system boundary.*
+
+---
+
+## 3. Applied Algorithms
+
+All the algorithms in this section run on the same model objects and the same fitness function, and all of them are limited by the same budget of 40,000 fitness evaluations. Figure 2 (diagram_system.png) shows how the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, and the fitness drives the search loop, with the memetic repair phase attached to the loop rather than replacing it.
+
+*Figure 2. How the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, the fitness drives the search loop, and the memetic repair phase hangs off the loop.*
+
+### 3.1 State, actions and state space
+
+**State.** A state is one candidate deployment, stored as an array of 80 slots. Slot k holds a grid cell pos[k] = (x, y) and a boolean active[k]. A slot with active[k] true is a sensor that is switched on; a slot with active[k] false is a position that is remembered but costs nothing. The state therefore says both which cells are occupied and how many of them are in use, and the number of sensors is read off as the number of active slots rather than being fixed by the representation.
+
+**Actions.** The search has three ways to change a state, and they are the three moves any placement problem has:
+
+- **add**: switch an inactive slot on, at a cell it already holds or at a cell chosen for it;
+- **remove**: switch an active slot off;
+- **move**: change the cell of a slot, either by a small random displacement or by a directed step towards a target.
+
+In the genetic algorithm these three appear as mutations and as the obstacle repair: the coordinate jitter with probability 0.15 per slot is a move of up to 3 cells per axis, the toggle with probability 0.03 per slot is an add or a remove, and a sensor that lands inside an obstacle is moved to the nearest free cell. In the memetic algorithm the same three moves are chosen deliberately rather than at random, which is the subject of section 3.5.
+
+**Size of the space.** With 80 slots, each able to stand on any of the 8,904 free cells of terrain A, and each either on or off, the number of labelled states is 8,904^80 times 2^80, which is about 10^340. That number overcounts, because permuting the slots gives a different array but the same deployment. Counting distinct sets of active sensors instead, the number of subsets of at most 80 cells is about 10^197, dominated by the subsets of size exactly 80, and the subsets of the size that matters, around 61 sensors, number about 10^157. Either way the space is far beyond enumeration, which is why the project measures cost in candidate evaluations rather than in states visited.
+
+**Why backtracking is not usable on the whole problem.** Backtracking is not usable for the placement problem as a whole, and the reason is specific to the problem rather than a matter of choice. Backtracking needs three things: a way to extend a partial solution, a branching factor small enough to enumerate, and a bound that proves a partial solution cannot beat the best complete one. The first exists, since a partial placement can always be extended by switching on another sensor at a free cell, and feasibility is monotone in that direction: adding a sensor can add a link but cannot break an existing one, so every extension of a feasible set is feasible. The third does not exist in any cheap form. To prune a partial placement one would need a lower bound on how many further sensors it will require, and that bound depends on which cells remain uncovered after line-of-sight blocking, which is itself a coverage problem of nearly the same difficulty. Without a bound, backtracking degenerates into enumerating the 10^157 candidate sets, and the branching factor of 8,904 choices per level makes even the first few levels of that enumeration unaffordable. Backtracking is a good fit for constraint satisfaction problems where the constraints prune early, such as the N-queens or the map-colouring problems; here the constraint that matters, connectivity, is cheap to check but tells you almost nothing about how much work remains. That is an argument about the whole placement problem, and it is not an argument against backtracking everywhere in it: section 3.8 takes the subproblem of placing relays for a fixed sensor set, which is finite, ordered and boundable, solves it exactly by depth-first search with three admissible prunes, and measures the instance size at which that search stops finishing.
+
+### 3.2 Encoding
+
+The encoding is the fixed pool of 80 slots described in section 3.1: two arrays, positions and active flags, with the pool size fixed by `N_MAX = 80` and the number of sensors free to be anything from 0 to 80. Figure 3 (diagram_encoding.png) shows one individual as a strip of slots, with the three moves drawn underneath.
+
+*Figure 3. One individual as a strip of 80 slots, with the three moves (add, remove, move) drawn underneath.*
+
+**Why a fixed pool with a free count, and not a variable-length string.** A placement of unknown size is naturally a list whose length is itself a decision. Encoding it as a variable-length list would make crossover a matching problem: two parents of 61 and 74 sensors have no obvious pairing, and any pairing rule introduces a bias that is hard to justify. With a fixed pool every individual has the same shape, so slot i of one parent has a slot i in the other, and uniform crossover is a per-slot coin flip. The pool size of 80 was chosen from the data rather than guessed: the greedy baseline needs between 61 and 72 sensors on the three terrains, so a pool of 60 would have made the greedy solution unrepresentable and a much larger pool would have wasted search on slots that are never used.
+
+**Consequence for crossover.** Crossover is uniform per slot: for each of the 80 slots a coin decides whether the child takes the position and the flag from parent A or from parent B, and it is applied with probability 0.9, so one pair of parents in ten produces two copies. Because the operation is index-wise, it only makes sense if slot i means something consistent across individuals, and in general it does not: this is the competing-conventions problem, and it is the honest limitation of this encoding.
+
+**What makes it work here, and where it stops working.** The initial population is built on a jittered 7 x 7 grid, which puts slot 0 near one corner and slot 48 near the opposite one, so the slots start spatially aligned and index-wise crossover mixes two spatially organised layouts rather than two arbitrary lists. Mutation then jitters positions, so the alignment decays over the run, and with uniformly random initialisation there is no alignment at all. The project measures this rather than assuming it: the `init="random"` variant exists exactly to show what index-wise crossover does without a spatially organised start. On terrain A the random-init GA is 17 fitness points worse than the grid-start GA, which is inside the noise of 8 paired seeds (p = 0.64), so the alignment turns out to matter less than expected once the initial population bug described in section 4 was fixed. The memetic algorithm with random initialisation still reaches a feasible deployment in 6 of 6 runs, which says that for this problem the local search, not the crossover alignment, is what carries the search.
+
+**Why inactive slots keep a position.** Mutation jitters every slot, active or not, and add-mutation switches an inactive slot on wherever it currently sits. Inactive slots are therefore a reservoir of candidate positions that drift with the population, and switching one on is a cheap way to test a location the search has been carrying along. This is what makes the add move in section 3.5 possible without searching the whole grid for a free cell.
+
+### 3.3 Fitness
+
+The fitness of an individual is
+
+```
+fitness = 2.0 * C - 1.0 * n - 3.0 * (n - n_conn)
+```
+
+where C is the number of free cells covered by a sensor that can reach the base station, n is the number of active sensors, and n_conn is the number of active sensors that can reach the base station through the multi-hop graph. A deployment is feasible when C equals the number of free cells and n_conn equals n, that is when coverage is 100 percent and nothing is disconnected. The weights are `W_COV = 2.0` and `W_DISC = 3.0` in `wsn/config.py`, and the count weight is 1.0 by construction in the model.
+
+**Why coverage counts only from base-connected sensors.** The first term is not "cells covered by any sensor" but "cells covered by a sensor that can deliver its data". If coverage were credited from disconnected sensors, a deployment could raise its score by switching on a sensor in a corner that no one can hear, and the objective would stop distinguishing a network that works from a set of devices that happen to be lying on the ground. Counting only from the connected part makes the two requirements a single objective rather than a constraint that has to be enforced from outside, and it is why the fitness can be a scalar at all.
+
+**Why a disconnected sensor costs more than an idle one.** An inactive slot costs nothing: it contributes no coverage and no penalty. An active sensor that cannot reach the base station contributes 1 point of count and 3 points of disconnection penalty, so it costs 4 points and earns no coverage credit, which makes switching it off a strict improvement of 4. The weight of 3 is therefore not a tie-breaker; it makes a disconnected sensor the worst thing in the state, four times more expensive than an extra connected sensor. The reason for such a strong preference is that disconnection is the failure mode this problem has that pure coverage problems do not: a search that is indifferent between a connected and a disconnected network will spend its budget on coverage and never repair the topology, which is exactly what the plain GA does on terrain A.
+
+**Why the weights are these values.** The pair (2, 1) sets the exchange rate between a cell and a sensor. A new sensor pays for itself if it covers at least one cell that was not covered before, and near full coverage that is the only reason to add one, so the search prefers complete coverage to a smaller network. Among networks that are already complete and connected, the coverage term saturates and the count term decides, so fewer sensors win. That ordering, feasible first and then cheap, is the intended reading of the problem statement, and the weights implement it without a lexicographic objective. A much larger coverage weight, say 10, would make the search pay almost any price in sensors for one more cell, which is not what a minimum-sensor problem asks for; a coverage weight of 1 would make a sensor and a covered cell worth the same, so the search would be indifferent between covering a cell and dropping the sensor that covers it, and coverage would stall. The value 2 is the smallest integer weight that puts a cell strictly above a sensor, and 3 is chosen to sit above both.
+
+### 3.4 The genetic algorithm
+
+Figure 4 (diagram_ga_flow.png) is the flowchart of the loop described here, and the memetic hook is drawn on it in dashed form so that the GA path can be read on its own.
+
+*Figure 4. The genetic algorithm: initialisation, evaluation, budget check, elitism, tournament selection, crossover, mutation, obstacle repair, the memetic hook (dashed), survivors and the next generation.*
+
+**Initialisation.** Each of the 30 individuals starts from a jittered square grid. The grid side is the smallest square that holds `N_START = 45` points, so 7 x 7 = 49 points, each placed at the centre of its cell of the 7 x 7 partition of the map and then displaced by a normal perturbation with a standard deviation of a quarter of the cell width, about 3.6 grid units. The 4 surplus points are dropped at random, which keeps the number of sensors at exactly 45 while leaving which region loses a point to chance, so no corner is systematically empty. The 45 points are written into slots 0 to 44 and switched on; the remaining 35 slots stay inactive. A unit test checks that the initial population really contains 45 active sensors, because an earlier version of the code claimed 45 and produced about 56.
+
+The grid start is a deliberate choice and not a convenience. A uniformly random 45-sensor layout leaves large holes and disconnected clusters, so the search would spend its first generations repairing the initial population rather than improving a deployment, and on a 40,000-evaluation budget that is a real cost. The `init="random"` variant is the control for this choice.
+
+**Evaluation and the budget.** Every candidate solution is scored exactly once and the score is kept with the individual. Elite individuals are copied into the next generation together with their stored scores, so an elite costs no evaluation; this is what makes the accounting exact. The run stops when 40,000 evaluations have been spent, which can happen in the middle of a generation, and the best individual seen is returned whether or not the last generation was completed. Because a generation consumes 28 evaluations (30 individuals minus 2 elites), the budget allows 40,000 / 28 = 1,428 generations on terrain A, which is exactly the number the runs report.
+
+**Selection.** Parents are chosen by tournament selection with size 3: three individuals are drawn with replacement, and the fittest of the three becomes a parent. Tournament selection was chosen over fitness-proportionate selection because the fitness scale here is large and unbounded below (a badly connected individual can score thousands of points below a good one), so proportional selection would have made the fittest individual dominate the population within a few generations. A tournament of 3 applies mild pressure, which suits a problem where the good solutions are clustered rather than rare. Two parents are drawn per offspring pair.
+
+**Crossover.** Uniform crossover per slot with probability 0.9, as described in section 3.2, producing two children from each pair of parents. The rate 0.9 rather than 1.0 leaves one pair in ten unchanged, which keeps some individuals intact.
+
+**Mutation.** Two operators run on every child, slot by slot over all 80 slots. The coordinate jitter fires with probability 0.15 per slot and displaces the cell by a step drawn uniformly from -3 to 3 on each axis, clipped to the grid; with 80 slots that is about 12 displaced slots per child. The add/remove toggle fires with probability 0.03 per slot, about 2.4 toggles per child, and flips the active flag. The jitter is small on purpose: a step of up to 3 cells on a 100 x 100 grid is a local adjustment that can close a small hole without destroying the rest of the layout, while larger steps would make the offspring indistinguishable from a random restart. The toggle rate is deliberately lower than the jitter rate, because changing which sensors are on is a much larger move than shifting one of them.
+
+**Obstacle repair.** After mutation, any sensor standing inside an obstacle is moved to the nearest free cell. The nearest free cell is found by scanning square rings of increasing radius around the blocked cell and taking the Euclidean nearest free cell inside the first ring that contains one; a diagonal cell in a later ring could in principle be nearer than an edge cell in the current one, so this is an approximation of the exact nearest free cell, and it is documented as such in the code. It is also why a repaired sensor can end up a cell or two further from its target than strictly necessary, which the local search later corrects.
+
+If mutation switches every sensor off, one slot is switched back on at random, so an individual is never empty and the fitness of an empty deployment (zero coverage, zero sensors, fitness 0) cannot be mistaken for a good score.
+
+**Survivor selection and elitism.** The default is elitist truncation: the two fittest individuals pass into the next generation unchanged and the other 28 places are filled with the children. Elitism of 2 was chosen to guarantee that the best solution cannot be lost to a bad draw while keeping the rest of the population free to move; a larger elite would freeze more of the population and slow the search. A steady-state variant is also implemented, in which one pair of parents is drawn per generation and each accepted child replaces the worst individual if it is better, so a generation is one parent pair rather than a whole population; it is exposed in the GUI and was exercised in the parameter sensitivity experiment described in section 4, but all the main results use the generational rule.
+
+**Termination.** On the evaluation budget, never on a generation count and never on a fitness threshold. A threshold would stop the two methods at different times and make their results incomparable; a generation count would give the memetic algorithm, which spends evaluations on repairs, a smaller budget than the GA.
+
+### 3.5 The memetic algorithm
+
+The memetic algorithm is the same GA with a local search attached to the offspring. Figure 5 (diagram_ma_flow.png) shows the repair loop on its own.
+
+*Figure 5. The local search: up to eight repair attempts per call, an even choice between coverage repair and connectivity repair, the change test, acceptance and write-back.*
+
+**When it fires.** On every fifth offspring, counted within a generation, so the offspring at positions 0, 5, 10 and so on of each generation receive a local search; with 28 offspring per generation that is about six calls per generation. The interval of 5 is the parameter `LS_EVERY`. It is a compromise: a local search on every offspring would spend the whole budget on repairs and leave the population almost unchanged, while a much longer interval would let the GA run effectively alone.
+
+**What a call does.** One call makes up to `LS_ROUNDS = 8` attempts. Each attempt copies the current best individual of that call, applies one repair to the copy, scores it, and keeps it if its fitness is strictly higher; because the working individual is replaced when a repair is accepted, the later attempts of the same call build on the earlier successes. Half of the attempts are chosen for a coverage repair and half, on average, for a connectivity repair, by an even coin flip. The two repairs target the two ways a deployment can fail, and nothing else.
+
+**The coverage repair.** The repair first computes which active sensors can reach the base station, marks the cells they cover, and collects the free cells that are not covered. If there are none, the attempt reports no change. Otherwise it picks one uncovered cell at random and takes the nearest active sensor to it. With probability one half, and only if an inactive slot is available, it switches a spare sensor on at the hole itself; otherwise it nudges that nearest active sensor 2 to 4 cells towards the hole. Switching a sensor on at the hole is the cheapest possible fix for one hole, and nudging an existing sensor is the cheapest possible fix that does not increase the sensor count, so the coin flip is a choice between the two ways of paying for the hole, in sensors or in movement.
+
+The one place where the code goes beyond the literal statement of the method is worth stating plainly. If the hole is farther than the communication range from every active sensor, a spare sensor dropped exactly at the hole would be disconnected, which costs 4 points and fixes nothing, so the repair instead places it at rc - 1 units from the nearest active sensor along the line towards the hole. The sensor then covers part of the gap and can be heard by the network, and the next call can move it further in. The reason is the fitness function rather than convenience: a sensor placed out of range of everything scores 4 points worse than no sensor at all, so a repair that dropped one there would make the individual worse and would be rejected, and the attempt would be wasted. Pulling the placement inside the communication range gives the repair a chance of paying for itself. Section 4 describes an earlier version of the local search that wasted its evaluations on repairs which changed nothing.
+
+**The connectivity repair.** The repair computes the connected components of the graph formed by the active sensors and the base station. If there is only one component the network is already connected and the attempt reports no change. Otherwise it picks an isolated component at random, and among all pairs of one sensor of that component and one sensor of the base component, it takes the closest pair; if the base component contains no sensor at all, the target is the base station itself. It then nudges that sensor 2 to 4 cells towards its target. The repair is aimed at the one link that needs the smallest move to close, which is why it looks for the closest pair rather than the largest component.
+
+**The nudge.** A nudge draws a step of 2, 3 or 4 cells uniformly, moves the sensor that many cells along the straight line to the target, and if the resulting cell is inside an obstacle it retries with shorter steps down to one cell. If no shorter step is free it leaves the sensor where it is and reports that nothing moved. The lower bound of 2 cells is there because a one-cell move is usually too small to change coverage or connectivity at all, and the upper bound of 4 keeps the move local.
+
+**Acceptance and write-back.** A repair is kept only if it raises the fitness of the individual, and a kept repair is written back into the individual, so the improved coordinates are inherited by the children of that individual. This is Lamarckian rather than Baldwinian evolution: the search does not merely learn that a region is promising, it moves the sensors there. The alternative, keeping the improved fitness but not the coordinates, was not implemented, because the point of the memetic phase in a placement problem is that the repaired coordinates are themselves the answer.
+
+**Why repairs are priced in the same evaluations.** Every accepted repair is a scored candidate and is charged one evaluation against the same 40,000 budget as the GA. A repair that changes nothing is not scored and costs nothing, because it produced no new candidate to judge. The pricing is what makes the comparison between the two methods meaningful: the memetic algorithm is not given free moves, it is given the same number of candidate evaluations and chooses to spend some of them on directed repairs instead of on random children. The visible consequence is that the MA uses far fewer generations for the same budget, 651 against 1,428 on terrain A on average.
+
+**The ablation.** A second version of the memetic algorithm, `guided=False`, replaces the coverage target with a uniformly random free cell while keeping the connectivity repair guided, which isolates how much of the gain comes from aiming the repair at an actual hole. It is worse by 16.7 fitness points over 6 paired seeds (p = 0.031, Holm-adjusted 0.19), so the direction is clear but the sample is too small to survive the correction.
+
+### 3.6 Baselines
+
+Two reference methods are run beside the two search methods. They are baselines for comparison and are not the project's answer to the problem; they exist so that the evolutionary results can be read against something simpler.
+
+**Random search.** Independent random individuals drawn from the same jittered-grid generator as the GA's initial population, with the number of sensors drawn uniformly between 45 and 80 for each individual, evaluated one after another until the 40,000-evaluation budget is spent, keeping the best seen. It has no memory and no operators: each candidate is unrelated to the last. It answers the question "how good is a plausible-looking layout with no search at all", which is a low bar that a genetic algorithm is expected to clear, and on terrain A the plain GA does not clear it.
+
+**Greedy set cover.** A constructive heuristic: starting from the base station, repeatedly place a sensor at the free cell that is reachable from the already placed network (within the communication range and with clear line of sight to the base or to a placed sensor) and that covers the largest number of still uncovered cells. It is deterministic, so it produces one answer rather than a distribution, and it has no evaluation budget because it never evaluates a candidate solution. It is capped at the same pool size of 80 sensors, and on these terrains it finishes with 61 to 72. Greedy reaches 100 percent coverage by construction on all three terrains, which is useful: it proves that a fully covered and connected deployment exists for each terrain, so the coverage requirement is not vacuous.
+
+**Greedy with redundancy pruning.** The greedy placement, then every sensor whose removal still raises the fitness is switched off, repeatedly, until no switch-off improves the result. This is the same rule the memetic local search applies to a single sensor, applied exhaustively to a greedy placement, and it is the strongest of the reference methods: it uses the fewest sensors of any method on all three terrains.
+
+Neither baseline has a seed, so they appear once in each table, and neither is a stochastic method, so they are not included in the paired statistical comparisons.
+
+### 3.7 One code base
+
+Everything above is a single Python program, and Table 1 maps it. It needs NumPy, Matplotlib and the standard library's Tkinter to run, and SciPy for the statistics in the analysis script only, so the GUI and the search have no dependency that the marker has to install beyond those three, and the file boundaries follow the algorithm boundaries.
+
+*Table 1. The code base: one file per responsibility.*
+
+| File | What it holds |
+|---|---|
+| `wsn/config.py` | every parameter in this section, in one place: ranges, pool size, population, budget, tournament size, crossover rate, mutation rates, elitism, the local-search interval and repair count, and the two fitness weights |
+| `wsn/terrain.py` | the grid, the obstacles, the line-of-sight test and its cache, the three terrains, and the per-cell coverage precomputation |
+| `wsn/model.py` | the individual, the coverage and connectivity computations, the connected components, and the fitness function |
+| `wsn/ga.py` | the genetic algorithm: initialisation, selection, crossover, mutation, obstacle repair, survivor selection, the budget accounting, and the hook the memetic algorithm overrides |
+| `wsn/ma.py` | the local search: the coverage and connectivity repairs, the nudge, the acceptance rule, and the class factory that mixes the local search into the GA |
+| `wsn/baselines.py` | random search, greedy set cover and redundancy pruning |
+| `wsn/run_single.py` | the headless single-run core that the GUI calls, with every parameter passed in explicitly and no global state |
+| `gui.py` | the desktop interface described in section 2.1 |
+| `experiments/` | the experiment runner, the analysis that builds the tables and plots, the sensitivity study and the generation-trace recorder |
+| `tests/` | the unit tests over coverage, connectivity, fitness accounting, the operators, the line-of-sight symmetry and the initial-population count |
+
+The genetic algorithm and the memetic algorithm are not two programs. `make_ma_class()` builds a class from the GA and a mixin that overrides exactly one method, the local-search hook, which in the GA does nothing. That is why the two methods differ only where the memetic phase acts, and why a fix to the GA is automatically a fix to the MA.
+
+### 3.8 An exact relay search, and where backtracking belongs
+
+The report argues in section 3.1 that backtracking does not fit the deployment
+problem as a whole, and that argument stands: the search space is about
+10^197 states, there is no fixed order in which to decide anything, and a
+depth-first walk with a bound has nothing to bound. That is a statement about
+the whole problem, not about every part of it. One part of the deployment
+problem is finite, combinatorial and ordered, and backtracking is the right
+tool there:
+
+given a fixed set of active sensors, what is the smallest number of relay
+cells that connects all of them to the base station?
+
+This is the problem an operator faces when the sensors are already installed
+and the only freedom left is where to put relays, and it is the subproblem the
+memetic algorithm answers approximately, by nudging sensors until the graph is
+connected (section 3.5). The rest of this section builds an exact solver for
+it, measures how far it scales, and states plainly where it stops being
+useful.
+
+#### 3.8.1 Formulation
+
+The graph is the project's own. Nodes are integer grid cells; an edge exists
+between two cells when their Euclidean distance is at most `RC` = 15 and
+`terrain.los` reports line of sight between them, so obstacles cut edges
+exactly as they do in the fitness function. The base station and the active
+sensors are free nodes: they are already placed and cost nothing. A relay is
+any free cell that is not already a sensor, and each relay placed costs one
+unit of the objective. The task is to choose a set of relay cells of minimum
+size such that every active sensor is in the same connected component as the
+base station.
+
+Written as a decision problem: does there exist a set R of at most k relay
+cells such that the graph induced on {base} ∪ sensors ∪ R connects every
+sensor to the base? The solver below answers that question for k = 0, 1, 2, …
+and returns the first k that is feasible, which makes the answer exact rather
+than merely good.
+
+#### 3.8.2 The search and its three prunes
+
+The search is depth-first with iterative deepening. A state is the connected
+region R grown so far: the base, every relay placed, and every sensor those
+reach. Growing R is free once a relay is placed, because a sensor that becomes
+reachable costs nothing, so each step of the search places exactly one relay
+and then closes R under reachability. A branch succeeds when every sensor is
+in R, and the first iteration k that produces a success is the minimum.
+
+Three prunes do the work.
+
+**Depth bound.** In the iteration for budget k, a branch is cut as soon as k
+relays have been placed and sensors remain unconnected. Iterative deepening
+means the depth bound is also the optimality argument: iteration k is only
+entered after every branch of iteration k − 1 has failed, so the first success
+is the minimum, not an upper bound on it. A greedy construction supplies an
+initial upper bound so the deepening has somewhere to stop.
+
+**Distance bound.** For an unconnected sensor s, any completion that reaches s
+with m further relays uses m + 1 edges, each of length at most `RC`, so
+m ≥ ⌈dist(s, R)/RC⌉ − 1. The bound is computed per group of unconnected
+sensors that can already reach each other directly, because one chain that
+reaches any member of such a group connects the whole group for free, and the
+search takes the maximum over groups. Distance is Euclidean and ignores
+obstacles, which can only make the bound smaller, so the bound never cuts a
+branch that could have succeeded: it is admissible.
+
+**Candidate reach.** The same argument applied one level down. With r relays
+still to spend, a relay placed at cell c can reach at most r · `RC` further, so
+c is only worth trying when some unconnected sensor lies within r · `RC` of
+it. Cells that point away from every unconnected sensor are dropped before
+they are expanded. This is what keeps the branching factor from being the
+whole free grid.
+
+Two smaller rules help. Candidates are ordered by their distance to the
+nearest unconnected sensor, which finds a feasible completion early in each
+iteration, and the search is bounded by a node cap and a wall-clock cap so a
+run that will not finish reports what it did instead of running forever.
+
+#### 3.8.3 Is the search actually exact?
+
+A prune is only admissible if it never removes the optimum, so the solver was
+checked against exhaustive enumeration on five instances small enough to
+enumerate: grids of side 16, 20 and 24, two and three sensors, with and
+without a wall. On all five the backtracking answer equals the brute-force
+minimum (0, 1, 1, 1 and 1 relays). The check is in the module
+(`brute_force_min`) and runs in a fraction of a second, so it can be repeated
+whenever the solver changes.
+
+#### 3.8.4 How far it scales
+
+The measured runs report the exact answers on the reduced instances. Grid side runs
+from 24 to 48 cells with two sensors on an arc away from the base, so the
+number of relays needed grows with the grid, and the node count grows much
+faster than the relay count: 2 nodes at side 24, 6 at 28, 32 at 32, 25 at 36,
+47 at 40 and 114 at 48. The answer itself is small, 1 to 3 relays, and the
+search cost is driven by the number of candidate cells adjacent to the
+connected region at each depth, which grows with the area of the grid, not
+with the answer.
+
+Two instances show where this stops. With a wall between the base and the
+sensors, side 40 exhausted 5,076 nodes in 4.8 seconds without proving a
+minimum and was stopped; the same walled instance at side 48 finished in 82
+nodes, because the gap in the wall happened to sit near the line the chain had
+to take. That irregularity is worth stating rather than smoothing: the cost of
+this search depends on the geometry of the instance, not only on its size.
+
+The real deployment is the honest end of the scale. A genetic-algorithm run on
+terrain B (50 active sensors, 31 of them connected, seed 0, 1,500 evaluations)
+leaves 19 sensors isolated. The distance bound at the root says at least 4
+relays are needed; the greedy construction connects everything with 42. The
+exact search explored 44,276 nodes in 45 seconds without either finding a
+better solution than the greedy one or proving that none exists. On a
+100 × 100 grid the frontier at each depth is on the order of a thousand cells,
+so a single node of the search costs tens of milliseconds and the tree is far
+too wide to close.
+
+Figure 11 (backtracking_nodes.png) plots nodes against instance size on a
+logarithmic axis, with the stopped runs marked separately. The curve is the whole argument of this
+section: exact and cheap while the instance is small, and past a certain size
+the search does not finish at all.
+
+*Figure 11. Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately.*
+
+#### 3.8.5 What it costs against the repair it replaces
+
+On the side-40 two-sensor instance, where both methods can be run to
+completion, the exact search returns 2 relays after 47 nodes and 0.30 seconds.
+The memetic algorithm's connectivity repair, run on the same sensor set,
+reaches full connectivity in 13 repair calls, in about one millisecond, by
+moving two sensors rather than placing relays; the covered area goes from 524
+to 550 cells because the moved sensors end up closer to the base component.
+
+That comparison is not a defeat for either method, because they solve
+different problems. The repair is three hundred times faster and adds no
+relays at all, but it buys that by changing the deployment: sensors move, and
+a sensor that has been installed cannot move. The exact search leaves every
+sensor where it is and answers a question the repair cannot answer, namely how
+many relays are necessary. When the sensors are fixed and relays are the only
+purchase, the backtracking answer is the one to use, and on instances of this
+size it costs a fraction of a second.
+
+#### 3.8.6 When backtracking is the right tool
+
+Backtracking earns its place here, and only here, for four reasons that are
+worth naming because they are exactly the reasons it fails on the larger
+problem.
+
+The decision is finite and ordered. A state is a set of relay cells, each
+decision adds one cell, and the depth of the search is the number of relays,
+which is small. The deployment problem has none of that: there is no natural
+order in which to decide the position of the next sensor, and the depth would
+be the number of sensors.
+
+A bound exists and is cheap. The distance bound takes one minimum per group
+and cuts whole subtrees; the deployment problem has no bound that can be
+computed without solving a large part of it, which is why the report's
+argument in section 3.1 rests on the absence of a bound rather than on the
+size of the space alone.
+
+The objective is a count of decisions. Minimum cardinality is what
+iterative deepening proves; a fitness function with coverage weights and a
+per-sensor penalty has no such clean monotone structure, so a depth bound
+means nothing to it.
+
+The answer is worth the exactness. Relay count is a purchase, and being one
+relay over the minimum is a real cost, whereas the deployment search is
+satisfying under a budget and a small fitness difference is not worth an
+exponential proof.
+
+Past a few relays, none of this survives. The walled side-40 instance and the
+terrain B deployment show the transition: the same code that proves a minimum
+in 47 nodes on one instance explores 44,276 nodes on another and gives up. The
+honest conclusion is the one the report already draws for the deployment
+problem, now with a boundary on it: backtracking is the right tool for the
+relay subproblem at the scale where an operator would actually ask the
+question, a handful of relays on a fixed sensor set, and the wrong tool as
+soon as the instance is a full terrain. Between those two ends the search
+still answers, but its cost is set by geometry rather than by the size of the
+answer, and a run that has to be bounded is no longer an exact method in
+practice.
+
+---
+
+## 4. Experiments and Results
+
+### 4.1 What was run
+
+Three terrains, two methods, one budget. Every stochastic run, GA, MA, random search and the ablation variants alike, was allowed exactly 40,000 fitness evaluations, and every run that finished spent exactly that number; the greedy placements are deterministic and spend none. Terrain A is the main instance: the GA and the MA were run on 20 seeds each, and the four variants (GA with random initialisation, MA with random initialisation, MA with an unguided coverage repair, and random search) on 6 seeds each, with 8 runs recorded for the random-init GA. Terrains B and C are the generalisation check, with 5 seeds per method each.
+
+There are two independent variables, the terrain and the algorithm, and one control: the seed. Every comparison between two stochastic methods uses the same seeds for both, so the pair of runs sharing a seed also shares its initial population, and the difference between them is a paired difference rather than a difference of two unrelated samples. The pairing is what allows the paired Wilcoxon signed-rank test on 5 or 20 pairs, and it is also why the sample sizes are small: one run of about 45 seconds on one core is the unit, so 20 pairs on the main terrain already means roughly 15 minutes per method.
+
+All the numbers in this section come from `experiments/results.json` (one record per run, with the configuration it ran under) and from `experiments/summary.md` and `experiments/sensitivity.md`, which the analysis scripts generate from that file. Wall times were measured on one shared core and are indicative only, since they depend on what else the machine was doing.
+
+### 4.2 Headline results
+
+*Table 2. Headline results: mean and standard deviation over seeds, per algorithm and terrain.*
+
+| terrain | algorithm | runs | fitness | coverage % | sensors | generations | seconds/run | feasible |
+|---|---|---|---|---|---|---|---|---|
+| A | GA | 20 | 17,689 +/- 43 | 99.71 +/- 0.25 | 67.2 +/- 2.8 | 1,428 +/- 0 | 24.9 | 0/20 |
+| A | MA | 20 | 17,740 +/- 2 | 100.00 +/- 0.00 | 67.7 +/- 1.9 | 651 +/- 12 | 44.3 | 20/20 |
+| A | GA-rand | 8 | 17,656 +/- 64 | 99.52 +/- 0.35 | 66.9 +/- 1.7 | 1,428 +/- 0 | 38.2 | 0/8 |
+| A | MA-rand | 6 | 17,740 +/- 3 | 100.00 +/- 0.00 | 68.0 +/- 3.0 | 658 +/- 13 | 45.7 | 6/6 |
+| A | MA-unguided | 6 | 17,724 +/- 6 | 99.92 +/- 0.04 | 70.0 +/- 3.3 | 632 +/- 15 | 42.9 | 0/6 |
+| A | RS | 6 | 17,723 +/- 5 | 99.97 +/- 0.03 | 79.7 +/- 0.8 | 40,000 +/- 0 | 75.5 | 1/6 |
+| A | greedy | 1 | 17,745 +/- 0 | 100.00 +/- 0.00 | 63.0 +/- 0.0 | n/a | 2.2 | 1/1 |
+| A | greedy-pruned | 1 | 17,747 +/- 0 | 100.00 +/- 0.00 | 61.0 +/- 0.0 | n/a | 2.2 | 1/1 |
+| B | GA | 5 | 17,104 +/- 754 | 95.91 +/- 4.22 | 63.2 +/- 2.7 | 1,428 +/- 0 | 39.2 | 0/5 |
+| B | MA | 5 | 17,824 +/- 2 | 100.00 +/- 0.00 | 75.6 +/- 2.2 | 595 +/- 13 | 40.9 | 5/5 |
+| B | greedy | 1 | 17,828 +/- 0 | 100.00 +/- 0.00 | 72.0 +/- 0.0 | n/a | 2.6 | 1/1 |
+| B | greedy-pruned | 1 | 17,831 +/- 0 | 100.00 +/- 0.00 | 69.0 +/- 0.0 | n/a | 2.7 | 1/1 |
+| C | GA | 5 | 17,998 +/- 59 | 99.30 +/- 0.33 | 66.4 +/- 2.1 | 1,428 +/- 0 | 41.1 | 0/5 |
+| C | MA | 5 | 18,118 +/- 1 | 100.00 +/- 0.00 | 74.2 +/- 1.3 | 651 +/- 9 | 49.6 | 5/5 |
+| C | greedy | 1 | 18,128 +/- 0 | 100.00 +/- 0.00 | 64.0 +/- 0.0 | n/a | 2.3 | 1/1 |
+| C | greedy-pruned | 1 | 18,130 +/- 0 | 100.00 +/- 0.00 | 62.0 +/- 0.0 | n/a | 2.4 | 1/1 |
+
+Table 2 reports means with standard deviations over the seeds, ddof = 1. Fitness is the objective value described in section 3.3, coverage is the fraction of free cells covered by base-connected sensors, sensors is the number of active sensors in the returned deployment, and feasible means 100 percent coverage with every active sensor connected. The random search evaluates one independent individual per evaluation, so its generations column is the number of individuals tried; the greedy placements have no generations because they do not evolve anything.
+
+Three things are visible in the table before any test is run. The MA returns 100.00 percent coverage with zero spread on every terrain, and the GA never does. The MA reaches that with more sensors than the GA on B and C, not fewer. And greedy followed by pruning uses fewer sensors than either search method on all three terrains.
+
+### 4.3 Paired comparisons
+
+Table 3 reports the paired difference for each comparison, with a 95 percent bootstrap confidence interval, the paired Wilcoxon signed-rank test and Cliff's delta. Fitness and coverage rows are the values in `experiments/summary.md`; the sensor rows were computed here from `results.json` with the same paired procedure, because the analysis script compares only fitness and coverage.
+
+*Table 3. Paired comparisons: mean difference per seed, 95 percent bootstrap confidence interval, paired test and Cliff's delta.*
+
+| terrain | comparison | metric | mean difference | 95% bootstrap CI | test | raw p | Cliff's delta |
+|---|---|---|---|---|---|---|---|
+| A | MA vs GA | fitness | +51.00 | [+34.45, +72.00] | Wilcoxon paired (n=20) | 8.8e-05 | +1.00 |
+| A | MA vs GA | coverage (points) | +0.29 | [+0.20, +0.41] | Wilcoxon paired (n=20) | 8.8e-05 | +1.00 |
+| A | MA vs GA | sensors | +0.40 | [-1.05, +1.75] | Wilcoxon paired (n=20) | 0.52 | +0.12 |
+| B | MA vs GA | fitness | +720.60 | [+284.20, +1409.00] | Wilcoxon paired (n=5) | 0.062 | +1.00 |
+| B | MA vs GA | coverage (points) | +4.09 | [+1.66, +7.94] | Wilcoxon paired (n=5) | 0.062 | +1.00 |
+| B | MA vs GA | sensors | +12.40 | [+10.00, +15.40] | Wilcoxon paired (n=5) | 0.062 | +1.00 |
+| C | MA vs GA | fitness | +119.80 | [+74.40, +163.20] | Wilcoxon paired (n=5) | 0.062 | +1.00 |
+| C | MA vs GA | coverage (points) | +0.70 | [+0.45, +0.95] | Wilcoxon paired (n=5) | 0.062 | +1.00 |
+| C | MA vs GA | sensors | +7.80 | [+6.00, +9.80] | Wilcoxon paired (n=5) | 0.062 | +1.00 |
+| A | GA vs random search | fitness | -33.32 | [-53.68, -17.13] | Mann-Whitney U (20 vs 6) | 0.0088 | -0.72 |
+| A | GA vs random search | coverage (points) | -0.26 | [-0.37, -0.16] | Mann-Whitney U (20 vs 6) | 0.00052 | -0.96 |
+| A | GA vs random search | sensors | -12.42 | n/a (unpaired) | Mann-Whitney U (20 vs 6) | 0.00026 | -1.00 |
+
+A positive mean difference means the first method is higher. The GA versus random search comparison cannot be paired, because random search does not use the seed list of the evolutionary runs, so it is an unpaired Mann-Whitney U and has no paired confidence interval.
+
+The MA beats the GA on fitness and coverage everywhere. On terrain A the difference is +51 fitness points and +0.29 coverage points, with a 95 percent interval that excludes zero and p = 8.8e-05 over 20 pairs, which is the strongest result in the study. On B and C the direction is the same and every one of the five pairs goes the same way (Cliff's delta +1.00), but with five pairs the smallest p the test can produce is 0.0625, so these two terrains cannot reach 0.05 whatever the data say; they are direction checks, not evidence of a sizeable effect.
+
+Three results in this table argue against the comfortable version of the story, and they belong here rather than in a footnote.
+
+**Greedy plus pruning beats the MA on B and C, and uses fewer sensors everywhere.** On terrain B the pruned greedy placement scores 17,831 against the MA's 17,824 and uses 69 sensors against 75.6. On terrain C it scores 18,130 against 18,118 and uses 62 against 74.2. On terrain A the MA scores 17,740 against 17,747, so the pruned greedy placement is ahead there as well, by 7 points, and it uses 61 sensors against 67.7. The paired difference between the MA and the pruned greedy placement cannot be tested, because the greedy placement is a single deterministic value rather than a distribution, so the comparison is descriptive: the memetic algorithm reaches feasibility reliably, but it does not beat a simple set-cover heuristic followed by a pruning pass on the number of sensors, on any of these three terrains. The honest reading is that this problem, at this size, is friendly to greedy construction, and the value of the evolutionary methods here is steadiness and generality rather than raw solution quality.
+
+**The plain GA is worse than random search on terrain A.** The GA scores 17,689 against 17,723 for random search, with coverage 99.71 against 99.97 percent, and the difference is significant in both cases (p = 0.0088 and p = 0.00052, Holm-adjusted 0.062 and 0.0041). It is a real effect and not a small one: the GA is 33 fitness points below a method with no memory and no operators. The explanation is visible in the sensors column. Random search uses 79.7 sensors against the GA's 67.2, so random search is buying coverage with sensors, and on a 100 x 100 grid with a sensing range of 10 that is a viable strategy: about 80 evenly jittered sensors cover almost everything, whereas the GA starts from 45 and spends its budget trading sensors for coverage and back again. A budget of 40,000 evaluations is simply not enough for this GA to overtake the sensor-rich random layout. This is the clearest example in the study of a result that a report could easily have omitted.
+
+**The MA's advantage is coverage and feasibility, not sensor economy.** The sensor rows settle this. On terrain A the two methods use statistically the same number of sensors (+0.40, interval spanning zero, p = 0.52). On B and C the MA uses 12.4 and 7.8 more sensors than the GA, with every pair in the same direction. So the MA does not find smaller deployments; it finds deployments that are complete and connected, and it pays for them in sensors, because the fitness function makes a covered cell worth more than a sensor (section 3.3). The GA's lower sensor counts on B and C are not an achievement: it leaves 4.09 and 0.70 coverage points on the table and is never feasible.
+
+### 4.4 Convergence
+
+The convergence figures (`images/convergence_generations_A.png`, `_B.png` and `_C.png`) plot the best fitness so far against the generation index, one panel per terrain, with the GA and the MA as separate curves, the mean over 5 runs and a band of one standard deviation, and a zoom panel on the first 150 generations. `images/convergence.png` plots the same data against the evaluation count, with the random-init variants, the unguided MA and random search on the same axes.
+
+Measured on those traces, the mean curve of each method reaches within 1 percent of its own final value at generation 42 for the MA on terrain A, 62 on C and 159 on B, against 404 for the GA on A, 558 on C and 898 on B. The MA therefore gets to its plateau about ten times sooner in generations. The comparison in generations flatters the MA, though, and the report should not stop there: for the same 40,000 evaluations the MA runs only 651, 595 and 651 generations on A, B and C, against 1,428 for the GA on all three. Measured in evaluations the MA's plateau is still earlier, but by a factor of three to ten rather than ten: converting a generation index to evaluations with each method's own average (61 evaluations per generation for the MA, 28 for the GA) puts the MA's plateau at roughly 2,600, 3,800 and 10,700 evaluations on A, C and B, against 11,300, 15,600 and 25,100 for the GA. Those converted figures are approximate, because a generation's cost varies within a run.
+
+Where the MA's extra evaluations go is visible from the same records. A generation of 28 offspring costs 28 evaluations; the MA's 651 generations on terrain A account for about 18,200 evaluations, so about 21,800 evaluations, 54 percent of its budget, went to accepted local-search repairs. On terrain B the share is 58 percent, because the corridors leave more holes to repair. The GA spends none of its budget that way, since its local-search hook does nothing. This is the clearest statement of what the memetic phase costs and buys: more than half of the evaluation budget is spent on directed repairs rather than on random children, and that is what turns a method that never reaches a feasible deployment into one that always does.
+
+The GA's curves also explain the result in section 4.3. Its mean curve is still rising slowly at generation 1,428, which means it is budget-limited rather than converged, and it is exactly in that regime that a sensor-rich random layout can stay ahead of it.
+
+### 4.5 Parameter sensitivity
+
+The sensitivity study varies one factor at a time around the configuration in `wsn/config.py` on terrain A, with 5 seeds per arm and a reduced budget of 6,000 evaluations per run so that the whole study fits in a few hours. Every arm is compared with a baseline arm at the same reduced budget, which is why the baseline numbers differ from the full-budget table in section 4.2 (the baseline MA scores 17,734 at 6,000 evaluations and 17,740 at 40,000, and uses 73.2 sensors against 67.7). Thirteen arms were run for each method, covering the tournament size (2 and 5), the crossover rate (0.5 and 1.0), the two mutation rates (0.05 and 0.30 for the jitter, 0.01 and 0.08 for the toggle), the population size (12 and 60), elitism (0 and 5) and steady-state survivors.
+
+**What moved, for the GA.** Three factors dominate. Removing elitism is the worst change in the whole study, from 17,202 down to 15,766, a loss of 1,436 fitness points, which is the empirical justification for keeping two elites. Raising the add/remove rate to 0.08 costs 1,414, because the population then churns its sensor set faster than selection can exploit. A tournament of 2 costs 732, so the mild pressure of 3 is doing real work. On the other side, a tournament of 5 gains 252, steady-state survivors gain 421, a smaller population of 12 gains 341, and the lower mutation rates gain about 200 each. The crossover rate barely matters at all (0.5 gains 131, 1.0 loses 59), which is consistent with the competing-conventions discussion in section 3.2: if index-wise crossover is close to noise, its rate has little effect either way.
+
+**What moved, for the MA.** The MA is far steadier. Eight of its thirteen arms stay within 5 fitness points of the baseline, because the local search repairs whatever the operators produce, and the largest loss in the whole MA study is 402 points against the GA's 1,436. Only two changes hurt: the toggle rate at 0.08 (-402) and removing elitism (-360), and both push it out of feasibility (0 of 5 runs feasible). The interesting movements are in the sensors column rather than in fitness: lowering the jitter rate to 0.05 drops the sensor count from 73.2 to 68.8 with no loss in fitness, and raising it to 0.30 pushes the count to 78.6 and out of feasibility. For the MA, the mutation rate is a sensor-count dial more than a coverage dial.
+
+**What this means.** Two conclusions are worth carrying into the discussion. First, elitism and a moderate add/remove rate are load-bearing for both methods, and the GA is much more sensitive to its operator settings than the MA: the same changes move the GA by up to 1,436 points and the MA by up to 402. That is an argument for the memetic approach that has nothing to do with the final fitness, namely that it makes the result depend less on tuning. Second, no arm changes the ordering of the two methods, and no arm makes the GA feasible, which is a useful check on the main conclusion.
+
+All the p-values in this study are at best 0.0625, the floor for 5 pairs, so none of the individual arm comparisons is significant after correction; the arms are read as directional indications of which factors matter, and the largest effects (elitism 0, toggle 0.08, tournament 2) are large enough in fitness terms to be credible without a test.
+
+### 4.6 Feasibility
+
+The feasibility rate is the fraction of runs that ended with 100 percent coverage and every active sensor connected; Table 4 gives it.
+
+*Table 4. Feasibility rate: runs ending with 100 percent coverage and every active sensor connected.*
+
+| terrain | GA | MA | random search | greedy | greedy + pruning | MA, unguided |
+|---|---|---|---|---|---|---|
+| A | 0/20 | 20/20 | 1/6 | 1/1 | 1/1 | 0/6 |
+| B | 0/5 | 5/5 | not run | 1/1 | 1/1 | not run |
+| C | 0/5 | 5/5 | not run | 1/1 | 1/1 | not run |
+
+The MA with random initialisation is feasible in 6 of 6 runs on terrain A, and the GA with random initialisation in 0 of 8. The GA's failure is not marginal: on terrain A it leaves 26 free cells uncovered on average, and the one-sided 95 percent upper bound on its feasibility rate is 13.9 percent, so the true rate is unlikely to be much above zero.
+
+What this says about the objective's balance is worth stating, because it is a design question rather than a result. A single weighted sum in which a covered cell is worth 2 points and a sensor costs 1 allows the GA to sit at 99.7 percent coverage for the whole run and never pay the last 26 cells, because each of those cells is expensive to reach: closing them needs relays, and a relay costs 1 point per sensor. The MA pays that price because its repairs are aimed at the holes and at the cuts, one at a time. If the objective were meant to be strictly lexicographic, complete coverage first and sensor count second, a much larger coverage weight would say so; the current weights express a preference for coverage over sensor count, not an absolute requirement, and the GA's behaviour is the consequence. That the MA reaches feasibility anyway is evidence about the local search, not about the weights.
+
+### 4.7 Threats to validity
+
+Three terrains, all produced by one hand-written generator with axis-aligned rectangles. They differ in obstacle shape and density, which is enough to check whether a conclusion survives a different layout, but they are not a sample of deployment sites and nothing here generalises to arbitrary geometries. All the terrains are 100 x 100 with a base station in the same corner, so the base station's position is a constant rather than a variable.
+
+The number of paired seeds is modest: 20 on the main terrain, 5 on the other two. Twenty pairs give a usable test on terrain A, and the smallest p-value available with five pairs is 0.0625, so B and C cannot reach significance whatever the data show. The direction is consistent across all five pairs on both terrains, which is suggestive, but suggestive is all it is.
+
+The greedy baseline is deterministic, so it has no distribution and cannot enter the paired tests. Its comparison with the MA is therefore a comparison of one number against a distribution, and the report states it descriptively rather than statistically. The same applies to the pruned greedy placement, which is the strongest method in the study on sensor count.
+
+The sensor pool is 80 and it nearly binds: random search averages 79.7 sensors on terrain A, so it is effectively capped, and the MA on terrain B averages 75.6, about four slots short of the ceiling. Any conclusion about the MA's sensor count on B could be affected by that ceiling.
+
+The sensitivity study used a reduced budget of 6,000 evaluations per run, not the 40,000 of the main experiments, so its conclusions about which factors matter are about the search's behaviour under a short budget and may not transfer to the long one. Wall times come from one shared core and are indicative.
+
+Finally, the hyperparameters were set by hand and then examined, not tuned by a search of their own. The sensitivity study describes what happens when they move; it does not establish that the chosen values are optimal, and no claim of optimality is made anywhere in this report.
+
+---
+
+## 5. Analysis, Discussion and Future Work
+
+### 5.1 What the results mean for the project's question
+
+The project asked whether a genetic algorithm and a memetic algorithm can decide where to put sensors so that an area is completely covered and every sensor can reach the base station, and the answer is yes, with a qualification that matters. The memetic algorithm returned a feasible deployment, 100 percent coverage with every active sensor connected, in every run on all three terrains: 20 of 20 on terrain A, 5 of 5 on B and 5 of 5 on C. The genetic algorithm returned one in none of them, 0 of 20 and 0 of 5 and 0 of 5, and its runs on the main terrain left 26 free cells uncovered on average. Under an equal budget of 40,000 evaluations, adding a local search to the same genetic algorithm is the difference between a method that solves the problem and one that does not.
+
+That is the headline, and it is not weakened by anything that follows. It does need to be read carefully, because two of the results in section 4 cut against the natural way of telling it. The memetic algorithm does not produce smaller deployments than the genetic algorithm, and it does not beat a greedy heuristic. Both of those are true and both are explained below; neither changes the fact that the GA alone fails at the task while the GA plus local search succeeds at it.
+
+### 5.2 The greedy result
+
+Greedy set cover followed by redundancy pruning beat the memetic algorithm on all three terrains: 17,747 against 17,740 on A, 17,831 against 17,824 on B and 18,130 against 18,118 on C, while using 61 sensors against 67.7, 69 against 75.6 and 62 against 74.2, and running in about two and a half seconds against 40 to 50.
+
+The honest reading is that the memetic search is not paying for itself on this objective. Greedy is strong here because the problem, as posed, gives it every advantage: the instance is static and fully known before the search starts, there is a single scalar objective, coverage is a submodular quantity so the greedy choice is provably within a constant factor of optimal for the coverage part, and the connectivity requirement can be satisfied constructively by only ever placing a sensor that is reachable from the network already built. Under those conditions a deterministic construction followed by a pruning pass is very hard to beat, and a stochastic search that spends 40,000 evaluations to arrive at a slightly worse answer is a bad trade on wall time as well as on sensor count.
+
+The defence that is actually true is not that the memetic algorithm would win on a harder instance, because that has not been measured. It is that the framework was built for instances where the greedy heuristic's assumptions stop holding, and there are three specific ones. First, per-sensor heterogeneity: greedy assumes every sensor has the same range and the same cost, and the moment sensors differ in sensing range, in communication range or in price, the "most uncovered cells per sensor" rule stops being the right rule, while a fitness function with a per-sensor cost handles it without any change to the search. Second, connectivity as a hard constraint: greedy enforces it by construction, which works when the terrain lets you always step outward from the base, and stops working when obstacles cut the region into parts that can only be joined by relays placed for that purpose, which is the situation the memetic connectivity repair is written for. Third, dynamic redeployment: when sensors fail or the requirement changes, a search can restart from the previous deployment and improve it, whereas greedy rebuilds from nothing.
+
+None of those three has been demonstrated in this report. They are reasons the framework is shaped the way it is, and turning any of them into evidence means running the comparison on an instance with heterogeneous sensors, or with a disconnected feasible region, or with a warm start. Until that is done, the correct statement is that on this objective, on these three terrains, greedy wins and the memetic algorithm does not justify its cost, and the case for the search rests on generality that is argued rather than shown.
+
+### 5.3 The genetic algorithm below random search
+
+On terrain A the plain genetic algorithm scored 17,689 against 17,723 for random search, with 99.71 against 99.97 percent coverage, and both differences are significant (p = 0.0088 and p = 0.00052). A method with selection, crossover and mutation finishing below a method that throws away every candidate after scoring it needs an explanation, and the data in section 4 supplies most of it.
+
+The mechanism is visible in the sensor counts. Random search uses 79.7 sensors against the GA's 67.2, so the two methods are not searching the same region at all: random search samples layouts that are sensor-rich and evenly spread, and on a 100 x 100 grid with a sensing range of 10 that is enough to cover 99.97 percent of the cells without any cleverness. The GA starts from 45 sensors and spends its budget moving between a denser and a sparser network, because the fitness rewards both coverage and economy and the two trade against each other continuously. The arithmetic of the budget makes the rest clear: a generation of 28 offspring costs 28 evaluations, so the GA's 40,000 evaluations are spread over 1,428 generations of a population of 30, which means every one of the 40,000 candidates it scores is a descendant of those 30 individuals. Random search scores 40,000 unrelated layouts. When the landscape is rugged and the population has converged, descent from 30 individuals is a liability rather than an advantage, because the operators can only recombine and jitter what the population already contains, and a converged population contains very little.
+
+One part of that story is an inference rather than a measurement, and the report should say so. Nothing in this project records the diversity of the population over time, so the claim that the GA converges onto a dense cluster early is not measured here; what is measured is the end state (fewer sensors, lower coverage), the fact that its mean curve is still rising at generation 1,428, and the sensitivity arm that removes elitism and costs 1,436 fitness points. That last one cuts against the simplest version of the story, in which elitism freezes a bad population: removing elitism makes the GA much worse, not better, so elitism is doing its job of keeping the best solution rather than causing the stagnation. The stagnation comes from the operators and the selection pressure, not from keeping two elites.
+
+The lesson is the one the memetic algorithm is built on: on this landscape, a converged population cannot repair itself, and something has to inject structure that the operators cannot generate. The local search does that by aiming at a specific hole or a specific cut. The add/remove mutation rate does it weakly, and the sensitivity study shows both ends of that: raising the toggle rate to 0.08 costs the GA 1,414 points, because too much churn destroys what selection has built, and lowering it to 0.01 gains 205, because a little less churn leaves the population intact. The useful amount of structure injection is not zero and not large, which is exactly the argument for a directed repair over a higher random mutation rate.
+
+### 5.4 Why the memetic algorithm costs more sensors
+
+The memetic algorithm uses statistically the same number of sensors as the genetic algorithm on terrain A (+0.40, interval spanning zero) and more on B (+12.4) and C (+7.8). This is a consequence of the objective, not a defect of the search.
+
+The last few percent of coverage are the expensive ones. A deployment that covers 99.7 percent of the free cells can reach 100 percent only by adding sensors in the awkward places, behind an obstacle, in a corridor end, or far from the network, and each of those sensors usually needs a relay to be connected at all. The memetic repairs do exactly that: they find the uncovered cell and either switch a spare sensor on near it or nudge a sensor towards it, and the connectivity repair then pays for the relay that makes it reachable. The genetic algorithm does not pay that price because it never gets close enough to the last few percent to be forced to.
+
+Whether that is the right trade is a question about the weights, not about the algorithms. With a covered cell worth 2 points and a sensor costing 1, the objective says that one more covered cell is worth up to one more sensor, so a search that reaches full coverage with eight extra sensors is doing what it was asked. A different pair of weights would produce a different answer: with a coverage weight of 1 the objective would be indifferent between a cell and a sensor and coverage would stall; with a much larger weight the search would add sensors freely and the minimum-sensor half of the problem would disappear. If the requirement were strictly lexicographic, full coverage first and sensor count second, the honest way to express it is a constraint or a two-stage objective rather than a large weight, and that is the change future work should make.
+
+### 5.5 Parameter sensitivity as design guidance
+
+Read as design guidance rather than as a significance test, the sensitivity study separates the knobs that matter from the ones that do not.
+
+Load-bearing, for both methods: elitism and a moderate add/remove rate. Removing elitism is the largest single effect in the study, 1,436 points for the GA and 360 for the MA, and in both cases it also destroys feasibility. Pushing the toggle rate up to 0.08 costs 1,414 for the GA and 402 for the MA and also destroys feasibility. Anyone reusing this code should leave those two alone.
+
+Load-bearing for the GA only: the tournament size and the population size. A tournament of 2 costs 732 points and a tournament of 5 gains 252; a population of 12 gains 341 and a population of 60 loses 383. The GA's performance is a fairly sharp function of its selection pressure and its population, which is a warning against treating GA parameters as free choices.
+
+Slack: the crossover rate, for both methods. Halving it gains 131 points for the GA and loses 1 for the MA; raising it to 1.0 loses 59 and 4. Given the competing-conventions problem discussed in section 3.2, that is what one would expect: if index-wise crossover is close to a random recombination of spatially organised parents, its rate has little effect either way, and the search is being carried by mutation and, in the MA, by the local search.
+
+Worth knowing: for the MA, the jitter rate acts as a sensor-count dial. Lowering it to 0.05 drops the sensor count from 73.2 to 68.8 with no loss in fitness; raising it to 0.30 pushes the count to 78.6 and out of feasibility. For a user who cares more about sensor count than about the last fraction of a coverage point, that is the knob to turn, and it is a cheap experiment to repeat at the full budget.
+
+Two practical conclusions. The MA is far steadier across its parameter arms, with eight of thirteen arms inside 5 fitness points of the baseline against the GA's spread of up to 1,436, so a team that cannot afford to tune has a reason to prefer it that has nothing to do with the final fitness. And no arm in the study reverses the ordering of the two methods or makes the GA feasible, which is a useful check that the main conclusion is not an artefact of one configuration.
+
+### 5.6 Limitations
+
+**Three terrains from one hand-written generator.** All three instances are axis-aligned rectangles on a 100 x 100 grid, so the study covers one family of obstacle shapes. The fix is an instance generator that varies obstacle shape, size, count and orientation, and a set of, say, twenty generated instances with the same budget each.
+
+**The base station sits in the same corner on every terrain.** That makes the base station's position a constant rather than a variable, and it favours methods that grow outward from a corner, which is exactly what the greedy construction does. The fix is to vary the base station's position, including interior positions, and to report the results by position.
+
+**Five paired seeds on terrains B and C.** With five pairs the smallest attainable p-value is 0.0625, so neither terrain can produce a significant result whatever the data show. The fix is twenty pairs on each terrain, which at about 45 seconds a run is roughly half an hour per method per terrain and is the cheapest of all the improvements listed here.
+
+**The sensor pool nearly binds.** The pool is 80, random search averages 79.7 on terrain A, and the memetic algorithm averages 75.6 on B, about four slots short of the ceiling. Any conclusion about sensor counts on B in particular could be affected by that limit. The fix is a larger pool, or a per-terrain check that the best solution uses fewer sensors than the pool size by a comfortable margin.
+
+**The parameters were set by hand.** They were then examined in the sensitivity study, but not tuned, and the sensitivity study used a reduced budget of 6,000 evaluations rather than the 40,000 of the main experiments. The fix is to repeat the sensitivity study at the full budget, which is expensive but mechanical, and to report the chosen values as chosen rather than as tuned.
+
+**The objective is static and has no energy model.** There is no battery, no lifetime, no sensing decay and no failure over time, so a deployment is judged once and never again. The fix is to add an energy or lifetime term, which turns the problem into a multi-objective one and is discussed in section 5.7.
+
+**No comparison against a published WSN-specific method.** The six papers in section 1.5 define the problem and supply the architecture, but none of their methods was reimplemented, so the report cannot say whether this GA or this MA is better or worse than the published ones. That is the largest gap in the study, and the fix is the first item in section 5.7.
+
+**Timing is indicative.** Wall times were measured on one shared core, so they compare methods on the same machine in the same session but are not a benchmark. The fix is either a fixed machine or, better, to report the evaluation count only, which is machine-independent and is already the currency of every comparison in this report.
+
+### 5.7 Future work
+
+Ordered by how much each item would strengthen the report, not by how interesting it is.
+
+1. **Run the published methods on the same instances.** Reimplement the local search and the GA of [2] and the ILP-seeded GA of [1] on these three terrains with the same 40,000-evaluation budget. This is the single change that would turn section 1.6's gap statement from a claim into a comparison, and it is also the item a marker is most likely to ask about.
+2. **Twenty pairs on terrains B and C.** Cheap, mechanical, and it removes the 0.0625 floor that currently limits two of the three terrains to directional statements.
+3. **Seed the population with the greedy solution.** Paper [1] reports that a GA from random starts needs more sensors than an ILP solution and that seeding the population with that solution lets the GA beat it. The same experiment is available here for free, since the greedy placement is already implemented and deterministic: put it in the initial population of both methods and re-run. This is the most likely route to closing the sensor-count gap in section 5.2.
+4. **A generator of instances and base station positions.** Twenty generated terrains with the base station in varied positions would turn three case studies into a sample and would test the claim that greedy's advantage depends on growing outward from a corner.
+5. **A lexicographic or two-stage objective.** Coverage as a constraint and sensor count as the objective, instead of the weighted sum of section 3.3. This would settle the trade in section 5.4 deliberately rather than leaving it to the weights, and it is a small change to the fitness function.
+6. **A multi-objective version.** Coverage, sensor count and an energy or lifetime term as separate objectives, with a Pareto front rather than a single weighted sum, following [4]. This is where the project would stop being a placement exercise and start being a deployment study.
+7. **Heterogeneous sensors.** Per-sensor sensing range, communication range and cost. This is the case in section 5.2 where the greedy rule stops being the right rule and where the memetic framework should earn its cost, and it is the experiment that would test the argument rather than assert it.
+8. **Warm start and dynamic redeployment.** Fail a fraction of the sensors or change the coverage requirement, then restart the search from the previous deployment and compare with a cold start. This is the third of the three arguments in section 5.2 and the only one that needs a new experiment rather than a new parameter.
+
+---
+
+## 6. Conclusion and References
+
+### 6.1 Conclusion
+
+This project built a small, complete optimiser for one hard placement problem and used it to compare two search methods. The problem is to place sensors on a 100 x 100 grid with rectangular obstacles so that every free cell is covered, every sensor that is switched on can reach the base station over multi-hop links, and as few sensors as possible are used. The program encodes a deployment as a fixed pool of 80 candidate slots with an active flag, scores it with a weighted sum that credits coverage only from sensors that can reach the base station, and searches with either a genetic algorithm or a memetic algorithm that adds two targeted repairs, one for coverage holes and one for cuts in the network. Random search, greedy set cover and greedy followed by redundancy pruning are implemented beside them as reference points. The whole thing runs from a desktop GUI with every parameter exposed, from a command line, or as a scripted experiment that produced the 92 runs analysed in section 4, and it is covered by a unit test suite and reproducible from a seed.
+
+What was found is, first, that the memetic algorithm solves the problem and the genetic algorithm does not. The MA returned 100 percent coverage with every sensor connected in every run on all three terrains, 20 of 20 and 5 of 5 and 5 of 5, while the GA returned a feasible deployment in none of them, 0 of 20 and 0 of 5 and 0 of 5. On the main terrain the MA's advantage over the GA is 51 fitness points and 0.29 coverage points with a 95 percent confidence interval that excludes zero and p = 8.8e-05 over 20 paired seeds. The mechanism is that the local search attacks the two ways a deployment fails, a hole and a cut, directly, while the GA's operators can only recombine and jitter what its population already contains.
+
+Second, the two results that argue against the easy telling of that story were stated in the results rather than left out. Greedy set cover followed by pruning beat the memetic algorithm on all three terrains and used fewer sensors everywhere, so on this objective, on these instances, the memetic search does not pay for itself. And on the main terrain the plain genetic algorithm finished below random search, 17,689 against 17,723, significantly so, because random search's sensor-rich layouts cover almost everything while the GA spends its budget trading sensors against coverage.
+
+Third, the memetic algorithm's advantage is coverage and feasibility rather than economy: it uses statistically the same number of sensors as the GA on the main terrain and more on the other two, because reaching the last fraction of a coverage point requires relays and the objective says a covered cell is worth one.
+
+The one-sentence answer to the project's question is that a genetic algorithm with a targeted local search finds a complete, connected, minimum-ish deployment on every terrain and seed tested here, and the same genetic algorithm without the local search never does, under an identical evaluation budget.
+
+What the work does not establish should be as clear as what it does. It does not show that the memetic algorithm is better than a greedy heuristic, because it is not. It does not show that either method beats a published WSN-specific method, because none of the six papers reviewed was reimplemented. It does not show that the results generalise beyond three hand-written terrains with the base station in one corner, nor that the parameter set is tuned rather than chosen, nor that the sensor pool of 80 is large enough to be irrelevant, nor anything at all about energy or lifetime, since the objective is static and has no energy model. It also does not prove optimality, and no claim of optimality is made anywhere in this report. The value of the deliverable is that the comparison is reproducible, that its failures are reported alongside its successes, and that the framework is shaped for the instances where the greedy shortcut stops working, which the future work in section 5.7 describes how to demonstrate.
+
+### 6.2 References
+
+[1] P. A. Q. de Assis, L. R. Rodrigues, R. K. H. Galvao and R. J. M. Afonso, "A genetic algorithm method for improving suboptimal sensor arrangements in coverage and connectivity problems," *Applied Soft Computing*, vol. 166, art. 112047, 2024, doi: 10.1016/j.asoc.2024.112047.
+
+[2] M. Rebai, M. Le Berre, H. Snoussi, F. Hnaien and L. Khoukhi, "Sensor deployment optimization methods to achieve both coverage and connectivity in wireless sensor networks," *Computers & Operations Research*, vol. 59, pp. 11-21, 2015, doi: 10.1016/j.cor.2014.11.002.
+
+[3] Y. Yoon and Y.-H. Kim, "Maximizing the coverage of sensor deployments using a memetic algorithm and fast coverage estimation," *IEEE Transactions on Cybernetics*, vol. 52, no. 7, pp. 6531-6542, 2022, doi: 10.1109/TCYB.2021.3075986.
+
+[4] Z. Chen, S. Li and W. Yue, "Memetic algorithm-based multi-objective coverage optimization for wireless sensor networks," *Sensors*, vol. 14, no. 11, pp. 20500-20518, 2014, doi: 10.3390/s141120500.
+
+[5] C.-P. Chen, S. C. Mukhopadhyay, C.-L. Chuang, T.-S. Lin, M.-S. Liao, Y.-C. Wang and J.-A. Jiang, "A hybrid memetic framework for coverage optimization in wireless sensor networks," *IEEE Transactions on Cybernetics*, vol. 45, no. 10, pp. 2309-2322, 2015, doi: 10.1109/TCYB.2014.2371139.
+
+[6] H. Zhang and J. C. Hou, "Maintaining sensing coverage and connectivity in large sensor networks," *Ad Hoc & Sensor Wireless Networks*, vol. 1, no. 1-2, pp. 89-124, 2005, available: https://www.oldcitypublishing.com/journals/ahswn-home/ahswn-issue-contents/ahswn-volume-1-number-1-2-2005/ahswn-1-1-2-p-89-124/
+
+Each of the six was checked against its DOI record or its publisher page in December 2026, and each was read in its own abstract or introduction. The numbering follows the order of first citation in the body: [1] is cited in section 1.2, [2] to [6] in section 1.5. No reference is listed that is not cited, and every citation in the body has an entry here.
+
+---
+
+## 7. Appendices
+
+### Appendix A. Parameter set
+
+Every value below is read from `wsn/config.py`, which is the single source of truth for the experiments, the command-line runner and the GUI defaults.
+
+*Table 5. The parameter set, as defined in `wsn/config.py`.*
+
+| parameter | value | meaning |
+|---|---|---|
+| `RS` | 10 | sensing range in grid units |
+| `RC` | 15 | communication range in grid units |
+| `N_MAX` | 80 | size of the candidate sensor pool (one slot each) |
+| `POP` | 30 | population size |
+| `BUDGET` | 40,000 | fitness evaluations per run, identical for every algorithm |
+| `N_START` | 45 | sensors switched on in the initial jittered-grid individual |
+| `TOURNAMENT` | 3 | tournament size for parent selection |
+| `CX_RATE` | 0.9 | probability that a parent pair is recombined |
+| `MUT_POS` | 0.15 | per-slot probability of a coordinate jitter |
+| `MUT_TOGGLE` | 0.03 | per-slot probability of an add or remove |
+| `ELITE` | 2 | individuals copied unchanged into the next generation |
+| `LS_EVERY` | 5 | the MA runs its local search on every fifth offspring |
+| `LS_ROUNDS` | 8 | candidate repairs attempted per local-search call |
+| `W_COV` | 2.0 | fitness points per cell covered by a base-connected sensor |
+| `W_DISC` | 3.0 | extra penalty per active sensor that cannot reach the base |
+| `SEEDS` | 30 | unused: no script reads it, and the seed counts are set in `experiments/run_experiments.py` |
+
+Values that are fixed in the code rather than in the configuration file: the grid is 100 x 100, the base station is at (5, 5), the jitter step is a uniform integer in -3 to 3 per axis, the crossover mask is a coin flip per slot, the nudge step is 2 to 4 cells, the fitness trace records the best value every 50 evaluations, and the count weight is 1.0 in `wsn/model.py`. `SEEDS = 30` is dead code left from an earlier plan and is listed here rather than removed, so that the appendix matches the file.
+
+### Appendix B. How to reproduce a run
+
+```bash
+pip install -r requirements.txt        # numpy, matplotlib, scipy
+
+python gui.py                          # the desktop application, all parameters exposed
+python main.py 7                       # one GA and one MA run on terrain A with seed 7
+
+python -m unittest discover tests      # the unit tests
+```
+
+The experiment behind section 4:
+
+```bash
+python experiments/run_experiments.py  # all runs, resumable; writes experiments/results.json
+python experiments/analyze.py          # tables and plots; writes experiments/summary.md
+python experiments/add_generation_traces.py   # per-generation curves; writes experiments/gen_traces.json
+python experiments/run_sensitivity.py         # the sensitivity study; writes experiments/sensitivity.json
+python experiments/analyze_sensitivity.py     # writes experiments/sensitivity.md
+python experiments/make_diagrams.py           # the five report diagrams; writes images/diagram_*.png
+```
+
+`experiments/results.json` is the raw data: one record per run, keyed `terrain/algorithm/seed`, holding fitness, coverage, connectivity, sensors, evaluations spent, seconds, the fitness trace and the generation count, plus a `config` block with the parameter values the runs were made under. `run_experiments.py` checks that block before resuming and refuses to continue if the configuration has changed, so a resumed run cannot mix two parameter sets. Every table in section 4 is generated from that file by `analyze.py` and `analyze_sensitivity.py`, and `add_generation_traces.py` re-runs the traced runs and stores them only when they reproduce the committed numbers exactly, so the determinism of the search is checked on every regeneration.
+
+### Appendix C. File map
+
+| path | one line |
+|---|---|
+| `wsn/config.py` | every parameter in one place |
+| `wsn/terrain.py` | the grid, the obstacles, line of sight and its cache, the three terrains, the coverage precomputation |
+| `wsn/model.py` | the individual, coverage, connectivity, connected components and the fitness function |
+| `wsn/ga.py` | the genetic algorithm: operators, budget accounting, survivor selection, the local-search hook |
+| `wsn/ma.py` | the memetic local search: coverage and connectivity repairs, the nudge, acceptance and write-back |
+| `wsn/baselines.py` | random search, greedy set cover and redundancy pruning |
+| `wsn/plots.py` | the deployment, convergence and per-generation figures |
+| `wsn/run_single.py` | the headless single-run core behind the GUI, with every parameter passed in |
+| `main.py` | one GA and one MA run from the command line, saving the deployment plots |
+| `gui.py` | the desktop interface |
+| `experiments/run_experiments.py` | the main experiment, resumable, writing `results.json` |
+| `experiments/analyze.py` | the statistics and plots behind section 4, writing `summary.md` |
+| `experiments/add_generation_traces.py` | the per-generation traces, verified against the stored results |
+| `experiments/run_sensitivity.py` | the one-factor-at-a-time sensitivity study |
+| `experiments/analyze_sensitivity.py` | the sensitivity tables, writing `sensitivity.md` |
+| `experiments/make_diagrams.py` | the five report diagrams |
+| `experiments/results.json` | the raw data of every run |
+| `experiments/gen_traces.json` | the per-generation best-fitness curves |
+| `experiments/sensitivity.json`, `sensitivity.md` | the sensitivity raw data and tables |
+| `tests/test_basic.py` | coverage, connectivity, fitness accounting, line-of-sight symmetry, the initial population count, the budget |
+| `tests/test_extra.py` | the generation trace, steady-state survivors, `ls_every`, input validation, the GUI's run function |
+| `images/` | the convergence, deployment, sensitivity and diagram figures |

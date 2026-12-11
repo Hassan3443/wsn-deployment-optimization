@@ -10,6 +10,11 @@ Every run is limited by a budget of fitness evaluations (the same number for
 every algorithm), not by a number of generations. Elite scores are reused, so
 elites cost no evaluation. The returned solution is the best individual seen.
 
+Survivors: by default the best `elite` individuals survive unchanged into the
+next generation (elitist truncation). With survivor="steady" each accepted
+offspring replaces the worst individual of the population (steady state), so
+there are no generations of fixed length; one generation is one pair of parents.
+
 Note on crossover: slot i of two parents has no fixed meaning in general
 ("competing conventions"). With the jittered-grid start the slots begin
 spatially aligned, which is why index-wise crossover works at all; the
@@ -61,16 +66,20 @@ def repair(model, ind, rng):
 class GA:
     def __init__(self, model, pop_size=C.POP, budget=C.BUDGET, tournament=C.TOURNAMENT,
                  cx_rate=C.CX_RATE, mut_pos=C.MUT_POS, mut_toggle=C.MUT_TOGGLE,
-                 elite=C.ELITE, n_start=C.N_START, init="grid", seed=0):
+                 elite=C.ELITE, n_start=C.N_START, init="grid", seed=0,
+                 survivor="generational", ls_every=C.LS_EVERY):
         self.model = model
         self.pop_size, self.budget = pop_size, budget
         self.tournament, self.cx_rate = tournament, cx_rate
         self.mut_pos, self.mut_toggle = mut_pos, mut_toggle
         self.elite, self.n_start, self.init = elite, n_start, init
+        self.survivor = survivor   # "generational" (elitist truncation) or "steady" (replace worst)
+        self.ls_every = ls_every   # MA hook: local search on every ls_every-th offspring
         self.rng = np.random.default_rng(seed)
         self.evals = 0
         self.best = None          # (Individual, score tuple) best seen so far
         self.trace = []           # best fitness so far, every 50 evaluations
+        self.gen_trace = []       # best fitness so far after each generation (index 0 = initial population)
         self.init_best = None     # best fitness in the initial population
         self.generations = 0
 
@@ -149,17 +158,27 @@ class GA:
         keep = self.rng.permutation(len(pts))[:n]
         return [pts[i] for i in keep]
 
+    def _close_trace(self):
+        """Record the best fitness seen when the run ends, so the per-generation
+        curve always ends on the returned solution even when the evaluation
+        budget stops the last generation halfway."""
+        if self.best is not None:
+            self.gen_trace.append(self.best[1][0])
+
     def local_search(self, ind, score):
         """Hook the Memetic Algorithm overrides. The GA does nothing."""
         return ind, score
 
     # ------------------------------------------------------------------- run
     def run(self):
+        if self.survivor == "steady":
+            return self._run_steady()
         t0 = time.time()
         try:
             pop = self.initial_population()
             scored = [self.evaluate(ind) for ind in pop]
             self.init_best = max(s[0] for s in scored)
+            self.gen_trace.append(self.best[1][0])      # generation 0: initial population
             while True:
                 self.generations += 1
                 fits = [s[0] for s in scored]
@@ -175,14 +194,48 @@ class GA:
                             break
                         self._mutate(c)
                         s = self.evaluate(c)
-                        if n_off % C.LS_EVERY == 0:
+                        if n_off % self.ls_every == 0:
                             c, s = self.local_search(c, s)
                         n_off += 1
                         new_pop.append(c)
                         new_sc.append(s)
                 pop, scored = new_pop, new_sc
+                self.gen_trace.append(self.best[1][0])  # best so far at the end of this generation
         except BudgetExhausted:
             pass
+        self._close_trace()          # the budget can stop a generation halfway
+        best, score = self.best
+        self.seconds = time.time() - t0
+        return best, score
+
+    def _run_steady(self):
+        """Steady-state survivors: one pair of parents per generation, each
+        accepted offspring replaces the worst individual (if it is better)."""
+        t0 = time.time()
+        n_off = 0
+        try:
+            pop = self.initial_population()
+            scored = [self.evaluate(ind) for ind in pop]
+            self.init_best = max(s[0] for s in scored)
+            self.gen_trace.append(self.best[1][0])
+            while True:
+                self.generations += 1
+                fits = [s[0] for s in scored]
+                p1 = self._select(pop, fits)
+                p2 = self._select(pop, fits)
+                for c in self._crossover(p1, p2):
+                    self._mutate(c)
+                    s = self.evaluate(c)
+                    if n_off % self.ls_every == 0:
+                        c, s = self.local_search(c, s)
+                    n_off += 1
+                    worst = int(np.argmin(fits))
+                    if s[0] > fits[worst]:
+                        pop[worst], scored[worst], fits[worst] = c, s, s[0]
+                self.gen_trace.append(self.best[1][0])
+        except BudgetExhausted:
+            pass
+        self._close_trace()          # the budget can stop a generation halfway
         best, score = self.best
         self.seconds = time.time() - t0
         return best, score
