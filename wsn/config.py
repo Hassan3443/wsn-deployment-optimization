@@ -14,4 +14,3 @@ LS_EVERY = 5     # MA: local search on every 5th offspring
 LS_ROUNDS = 8    # MA: candidate repairs per local-search call
 W_COV = 2.0      # fitness points per covered cell (covered by a base-connected sensor)
 W_DISC = 3.0     # extra penalty per active sensor that cannot reach the base
-SEEDS = 30

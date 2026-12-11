@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+report/build/report.html
+report/build/*.aux
+report/build/*.log
