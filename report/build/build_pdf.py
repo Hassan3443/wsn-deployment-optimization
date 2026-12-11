@@ -13,7 +13,7 @@ SHORT = "WSN Deployment Optimisation: GA and MA"
 
 # figure captions: number -> (file, caption)
 FIGCAP = {
-    1: ("gui_window.png", "The window after a run on terrain A with the memetic algorithm: the inputs column on the left, the metrics, deployment map and fitness curve on the right."),
+    1: ("gui_window.png", "The window after a run on terrain A with the memetic algorithm at the default settings, 40,000 evaluations: the inputs column on the left, the metrics, deployment map and fitness curve on the right."),
     2: ("diagram_usecase.png", "Use cases: the user as the actor, and the two run use cases including the results view."),
     3: ("diagram_system.png", "How the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, the fitness drives the search loop, and the memetic repair phase hangs off the loop."),
     4: ("diagram_encoding.png", "One individual as a strip of 80 slots, with the three moves (add, remove, move) drawn underneath."),
@@ -81,7 +81,8 @@ TALL = {"diagram_ga_flow.png", "diagram_ma_flow.png"}
 
 def figure_html(n):
     f, cap = FIGCAP[n]
-    return (f'<figure id="fig{n}" class="{"tall" if f in TALL else ""}"><img src="../../images/{f}" alt="Figure {n}">'
+    cls = "tall" if f in TALL else ("gui" if n == 1 else "")
+    return (f'<figure id="fig{n}" class="{cls}"><img src="../../images/{f}" alt="Figure {n}">'
             f'<figcaption><span class="capnum">Figure {n}.</span> {inline(cap)}</figcaption></figure>')
 
 
@@ -279,6 +280,7 @@ table:not(.toctab) tbody td:first-child {{ white-space: nowrap; }}
 figure {{ margin: 0.8em 0 1em; break-inside: avoid; text-align: center; }}
 figure img {{ display: block; margin: 0 auto; width: 100%; height: auto; }}
 figure.tall img {{ width: 13cm; }}
+figure.gui img {{ width: 92%; }}
 figcaption {{ font-size: 9.4pt; text-align: left; margin-top: 0.4em; }}
 .capnum {{ font-weight: bold; }}
 p.ref {{ margin-left: 1.4em; text-indent: -1.4em; text-align: left; hyphens: none; }}
