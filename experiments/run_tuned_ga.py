@@ -8,8 +8,12 @@ This script runs exactly that combined configuration on terrain A with the same
 seeds as the main experiment, and appends each seed to experiments/tuned_ga.json
 as it finishes, so a run that is cut short keeps what it measured.
 
+The same configuration is then run on terrains B and C with the seeds of the
+main comparison, because the three settings were chosen on terrain A: a result
+that only holds on the terrain it was tuned on is a tuning artefact.
+
 Usage:
-  python experiments/run_tuned_ga.py --start 0 --count 4
+  python experiments/run_tuned_ga.py --terrain A --start 0 --count 4
 """
 import argparse, json, os, sys, time
 
@@ -30,24 +34,25 @@ CONFIG = dict(pop_size=12, tournament=5, survivor="steady", elite=C.ELITE,
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--terrain", default="A", choices=["A", "B", "C"])
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--count", type=int, default=4)
     a = ap.parse_args()
 
     data = json.load(open(PATH)) if os.path.exists(PATH) else {"config": CONFIG, "runs": []}
-    terrain = TERRAINS["A"]()
+    terrain = TERRAINS[a.terrain]()
     terrain.precompute_coverage(C.RS)
     model = WSNModel(terrain, rs=C.RS, rc=C.RC, n_max=C.N_MAX)
 
     for seed in range(a.start, a.start + a.count):
-        if any(r["seed"] == seed for r in data["runs"]):
+        if any(r["seed"] == seed and r.get("terrain", "A") == a.terrain for r in data["runs"]):
             continue
         t0 = time.time()
         algo = GA(model, pop_size=12, budget=C.BUDGET, tournament=5,
                   cx_rate=C.CX_RATE, mut_pos=C.MUT_POS, mut_toggle=C.MUT_TOGGLE,
                   elite=C.ELITE, n_start=C.N_START, seed=seed, survivor="steady")
         ind, score = algo.run()
-        rec = dict(seed=seed, fitness=float(score[0]), coverage=float(score[1]),
+        rec = dict(terrain=a.terrain, seed=seed, fitness=float(score[0]), coverage=float(score[1]),
                    connectivity=float(score[2]), sensors=int(score[3]),
                    generations=int(algo.generations), evaluations=int(algo.evals),
                    seconds=round(time.time() - t0, 1))
