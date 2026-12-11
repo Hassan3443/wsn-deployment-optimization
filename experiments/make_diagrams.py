@@ -139,36 +139,39 @@ def diagram_system():
 
 # ------------------------------------------------------------- fig 2: GA flowchart
 def diagram_ga():
-    fig, ax = canvas(7.4, 10.0)
+    fig, ax = canvas(7.4, 11.2)
     x = 33
-    b0 = box(ax, x, 122, 38, 8, "Start\nparameters read from the GUI", fc=GREY_BG)
-    b1 = box(ax, x, 109, 44, 10, "Initialise population\n30 individuals, 45 of 80 slots active,\njittered grid, obstacles repaired")
-    b2 = box(ax, x, 95, 42, 8.5, "Evaluate population\n(each evaluation counts toward the budget)", fc=ACCENT_BG, ec=ACCENT)
-    d1 = diamond(ax, x, 81, 40, 12, "evaluation budget\nleft?")
-    b3 = box(ax, x, 64, 40, 8.5, "Elitism: copy the 2 best\ninto the next generation")
-    b4 = box(ax, x, 51, 40, 8.5, "Tournament selection\n2 parents, k = 3")
-    b5 = box(ax, x, 38, 40, 8.5, "Uniform crossover\np = 0.9, per slot")
-    b6 = box(ax, x, 25, 44, 10, "Mutation\njitter p = 0.15 (+-3 cells per slot)\nadd/remove p = 0.03 per slot")
-    b7 = box(ax, x, 11, 44, 10, "Repair\nsensors inside obstacles move to\nthe nearest free cell")
-    b8 = box(ax, 83, 81, 28, 9, "Return the best\nindividual seen", fc=WARM_BG, ec=WARM)
-    b9 = box(ax, 83, 68, 28, 7.5, "Stop", fc=GREY_BG)
+    b0 = box(ax, x, 144, 38, 8, "Start\nparameters read from the GUI", fc=GREY_BG)
+    b1 = box(ax, x, 131, 44, 10, "Initialise population\n30 individuals, 45 of 80 slots active,\njittered grid, obstacles repaired")
+    b2 = box(ax, x, 117, 42, 8.5, "Evaluate population\n(each evaluation counts toward the budget)", fc=ACCENT_BG, ec=ACCENT)
+    d1 = diamond(ax, x, 103, 40, 12, "evaluation budget\nleft?")
+    b3 = box(ax, x, 87, 40, 8.5, "Elitism: copy the 2 best\ninto the next generation")
+    b4 = box(ax, x, 74, 40, 8.5, "Tournament selection\n2 parents, k = 3")
+    b5 = box(ax, x, 61, 40, 8.5, "Uniform crossover\np = 0.9, per slot")
+    b6 = box(ax, x, 47, 44, 10, "Mutation\njitter p = 0.15 (+-3 cells per slot)\nadd/remove p = 0.03 per slot")
+    b7 = box(ax, x, 33, 44, 9, "Repair\nsensors inside obstacles move to\nthe nearest free cell")
+    b10 = box(ax, x, 19, 46, 9, "Survivor selection\nthe 2 elites and the 28 offspring\nform the next generation", fc=OK_BG, ec=OK)
+    b8 = box(ax, 83, 103, 28, 9, "Return the best\nindividual seen", fc=WARM_BG, ec=WARM)
+    b9 = box(ax, 83, 88, 28, 7.5, "Stop", fc=GREY_BG)
 
-    for a, b in ((b0, b1), (b1, b2), (b2, d1), (d1, b3), (b3, b4), (b4, b5), (b5, b6), (b6, b7)):
+    for a, b in ((b0, b1), (b1, b2), (b2, d1), (d1, b3), (b3, b4), (b4, b5), (b5, b6),
+                 (b6, b7), (b7, b10)):
         arrow(ax, edge(a, "b"), edge(b, "t"))
     arrow(ax, edge(d1, "r"), edge(b8, "l"), label="no", ly=1.6)
     arrow(ax, edge(b8, "b"), edge(b9, "t"))
     arrow(ax, edge(d1, "b"), edge(b3, "t"), label="yes", lx=3.2)
-    # generation loop back to the evaluation
-    poly(ax, [(11, 11), (5, 11), (5, 95)])
-    arrow(ax, (5, 95), (12, 95))
-    ax.text(3.2, 52, "next generation", fontsize=7.4, color=MUTED, rotation=90,
+    # generation loop from the survivor box back to the evaluation step
+    poly(ax, [(10, 19), (5, 19), (5, 117)])
+    arrow(ax, (5, 117), (12, 117))
+    ax.text(3.2, 68, "next generation", fontsize=7.4, color=MUTED, rotation=90,
             ha="center", va="center")
-    # the MA hook sits between the mutation/repair step and the evaluation
-    box(ax, 83, 11, 28, 11, "MA only: local search\non every 5th offspring,\nthen back to the\nevaluation (Fig. 3)",
+    # the MA hook sits between the repair step and the survivor box
+    box(ax, 83, 33, 28, 11, "MA only: local search\non every 5th offspring,\nthen on to the\nsurvivor box",
         fc=OK_BG, ec=OK, fs=7.2)
-    arrow(ax, (55, 11), (69, 11), ls=(0, (3, 2)), color=OK)
-    caption(ax, "GA flowchart. Survivors are elitist truncation: two unchanged elites plus the offspring "
-                "that filled the rest of the population.", 1.4, fs=7.6)
+    arrow(ax, (56, 33), (69, 33), ls=(0, (3, 2)), color=OK)
+    caption(ax, "GA flowchart. Survivors are elitist truncation: two unchanged elites and the 28 offspring "
+                "form the next generation, and the budget can run out in the middle of a generation.",
+            3.0, fs=7.6)
     save(fig, "diagram_ga_flow.png")
 
 
@@ -224,26 +227,36 @@ def diagram_ma():
 
 # ------------------------------------------------------------- fig 4: use case
 def diagram_usecase():
-    fig, ax = canvas(9.0, 6.4)
-    ax.add_patch(FancyBboxPatch((24, 4), 68, 60, boxstyle="round,pad=0,rounding_size=1.2",
+    fig, ax = canvas(9.0, 6.0)
+    ax.add_patch(FancyBboxPatch((22, 4), 70, 58, boxstyle="round,pad=0,rounding_size=1.2",
                                 fc="#FCFCFD", ec=BORDER, lw=1.0))
-    ax.text(58, 60.5, "WSN Deployment Optimiser (gui.py)", ha="center", fontsize=8.4,
-            color=INK2)
-    cases = [("Choose terrain (A / B / C)", 54), ("Set search parameters", 45),
-             ("Run the GA", 36), ("Run the MA", 27), ("View the deployment map", 18),
-             ("View the fitness curve and metrics", 9)]
+    ax.text(57, 59, "WSN Deployment Optimiser", ha="center", fontsize=8.4, color=INK2)
+    cases = [("Choose terrain (A / B / C)", 52), ("Set search parameters", 42),
+             ("Run the GA", 30), ("Run the MA", 20)]
     axa = 10
-    ax.add_patch(Circle((axa, 38), 2.3, fc="white", ec=INK2, lw=1.1, zorder=2))
-    ax.plot([axa, axa], [35.7, 27.5], color=INK2, lw=1.1)
-    ax.plot([axa - 4.2, axa + 4.2], [32.5, 32.5], color=INK2, lw=1.1)
-    ax.plot([axa, axa - 3.8], [27.5, 21], color=INK2, lw=1.1)
-    ax.plot([axa, axa + 3.8], [27.5, 21], color=INK2, lw=1.1)
-    ax.text(axa, 18, "Student\n(marker)", ha="center", va="top", fontsize=7.8, color=INK2)
+    ax.add_patch(Circle((axa, 32), 2.3, fc="white", ec=INK2, lw=1.1, zorder=2))
+    ax.plot([axa, axa], [29.7, 21.5], color=INK2, lw=1.1)
+    ax.plot([axa - 4.2, axa + 4.2], [26.5, 26.5], color=INK2, lw=1.1)
+    ax.plot([axa, axa - 3.8], [21.5, 15], color=INK2, lw=1.1)
+    ax.plot([axa, axa + 3.8], [21.5, 15], color=INK2, lw=1.1)
+    ax.text(axa, 12.5, "Student", ha="center", va="top", fontsize=7.8, color=INK2)
     for text, y in cases:
-        ax.add_patch(Ellipse((58, y), 42, 7.0, fc=ACCENT_BG, ec=ACCENT, lw=0.9, zorder=2))
-        ax.text(58, y, text, ha="center", va="center", fontsize=7.4, zorder=3)
-        ax.plot([axa + 4.3, 37], [32.5, y], color=INK2, lw=0.9, zorder=1)
-    caption(ax, "Use-case diagram: what the user can do with the tool, from the user's side.", 1.4, fs=7.6)
+        ax.add_patch(Ellipse((42, y), 34, 7.5, fc=ACCENT_BG, ec=ACCENT, lw=0.9, zorder=2))
+        ax.text(42, y, text, ha="center", va="center", fontsize=7.4, zorder=3)
+        ax.plot([axa + 4.3, 25], [26.5, y], color=INK2, lw=0.9, zorder=1)
+    # the results view, included by both run use cases
+    ax.add_patch(Ellipse((79, 25), 26, 11, fc=OK_BG, ec=OK, lw=0.9, zorder=2))
+    ax.text(79, 25, "View the run's results\ndeployment map and\nfitness curve",
+            ha="center", va="center", fontsize=6.8, zorder=3, linespacing=1.35)
+    for y_from, y_to, ly in ((30, 27.4, 30.4), (20, 22.6, 19.6)):
+        a = FancyArrowPatch((59, y_from), (66.4, y_to), arrowstyle="-|>", mutation_scale=8,
+                            color=INK2, lw=0.9, linestyle=(0, (3, 2)), zorder=1,
+                            shrinkA=0, shrinkB=0)
+        ax.add_patch(a)
+        ax.text(62.6, ly, "\u00abinclude\u00bb", fontsize=6.4, color=MUTED,
+                ha="center", va="center", bbox=dict(fc="white", ec="none", pad=0.8), zorder=4)
+    caption(ax, "Use-case diagram: what the user can do with the tool, and the results view that both "
+                "run use cases include.", 1.2, fs=7.6)
     save(fig, "diagram_usecase.png")
 
 

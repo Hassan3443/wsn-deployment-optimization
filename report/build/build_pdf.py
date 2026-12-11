@@ -14,24 +14,24 @@ SHORT = "WSN Deployment Optimisation: GA and MA"
 # figure captions: number -> (file, caption)
 FIGCAP = {
     1: ("gui_window.png", "The window after a run on terrain A with the memetic algorithm: the inputs column on the left, the metrics, deployment map and fitness curve on the right."),
-    2: ("diagram_usecase.png", "Use cases: the student or marker as the actor, six use cases inside the system boundary."),
+    2: ("diagram_usecase.png", "Use cases: the user as the actor, and the two run use cases including the results view."),
     3: ("diagram_system.png", "How the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, the fitness drives the search loop, and the memetic repair phase hangs off the loop."),
     4: ("diagram_encoding.png", "One individual as a strip of 80 slots, with the three moves (add, remove, move) drawn underneath."),
-    5: ("diagram_ga_flow.png", "The genetic algorithm: initialisation, evaluation, budget check, elitism, tournament selection, crossover, mutation, obstacle repair, the memetic hook (dashed), survivors and the next generation."),
+    5: ("diagram_ga_flow.png", "The genetic algorithm: initialisation, evaluation, the budget check, elitism, tournament selection, crossover, mutation, obstacle repair, the memetic hook (dashed), the survivor box that builds the next generation, and the loop back to the evaluation."),
     6: ("diagram_ma_flow.png", "The local search: up to eight repair attempts per call, an even choice between coverage repair and connectivity repair, the change test, acceptance and write-back."),
     7: ("diagram_classes.png", "The classes as they exist in the code: composition where one object owns another, the MA mixin overriding the GA's local-search hook, and the module functions that drive a run."),
     8: ("backtracking_nodes.png", "Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately."),
     9: ("convergence_generations_A.png", "Terrain A, best fitness so far against generation: the GA plotted alone, the MA plotted alone, each on its own axes with its own generation axis, and the two together for comparison with a zoom on the first 150 generations. Mean over 5 runs, one standard deviation band."),
     10: ("convergence_generations_B.png", "Terrain B (corridors): the same three panels, GA alone, MA alone, and the two together."),
     11: ("convergence_generations_C.png", "Terrain C (scattered): the same three panels, GA alone, MA alone, and the two together."),
-    12: ("sensitivity_ga.png", "Parameter sensitivity of the genetic algorithm on terrain A, one factor at a time, 5 seeds per arm. The dark bar is the baseline, red bars are arms that differ from it and blue bars are arms indistinguishable from it; the fitness axis is zoomed to the range of the arms so the differences are visible, and the coverage and sensor axes start at zero."),
-    13: ("sensitivity_ma.png", "Parameter sensitivity of the memetic algorithm on terrain A, one factor at a time, 5 seeds per arm. The dark bar is the baseline, red bars are arms that differ from it and blue bars are arms indistinguishable from it; the fitness axis is zoomed to the range of the arms so the differences are visible, and the coverage and sensor axes start at zero."),
+    12: ("sensitivity_ga.png", "Parameter sensitivity of the genetic algorithm on terrain A, one factor at a time, 5 seeds per arm, 6,000 evaluations per run. Each dot is an arm mean with a one-standard-deviation bar, the dotted line is the baseline mean, and the number beside a dot is its fitness difference from the baseline. The fitness and coverage axes are zoomed to the range of the arms so that the differences are visible; the sensor axis starts at zero."),
+    13: ("sensitivity_ma.png", "Parameter sensitivity of the memetic algorithm on terrain A, one factor at a time, 5 seeds per arm, 6,000 evaluations per run. Each dot is an arm mean with a one-standard-deviation bar, the dotted line is the baseline mean, and the number beside a dot is its fitness difference from the baseline. The fitness and coverage axes are zoomed to the range of the arms so that the differences are visible; the sensor axis starts at zero."),
 }
-# figures inserted after the paragraph that mentions them (by number)
-FIG_AFTER = {"gui_window.png": [1], "diagram_usecase.png": [2], "diagram_system.png": [3],
-             "diagram_encoding.png": [4], "diagram_ga_flow.png": [5], "diagram_ma_flow.png": [6],
-             "diagram_classes.png": [7], "backtracking_nodes.png": [8]}
-EXTRA_FIGS = [("4.4", [9, 10, 11]), ("4.5", [12, 13])]
+# figures inserted after the paragraph that first mentions "Figure N"
+FIG_AFTER = {1: "Figure 1", 2: "Figure 2", 3: "Figure 3", 4: "Figure 4",
+             5: "Figure 5", 6: "Figure 6", 7: "Figure 7", 8: "Figure 8",
+             12: "Figure 12", 13: "Figure 13"}
+EXTRA_FIGS = [("4.4", [9, 10, 11])]
 
 
 def _sup(seg):
@@ -199,12 +199,12 @@ def main():
         if re.match(r"^\[\d+\] ", text):
             cls = ' class="ref"'
         body.append(f"<p{cls}>{inline(text)}</p>")
-        for fname, nums in FIG_AFTER.items():
-            if f"({fname})" in text:
-                for n in nums:
-                    if n not in fig_seen:
-                        body.append(figure_html(n)); fig_seen.add(n)
-                        lof.append((n, FIGCAP[n][1], f"fig{n}"))
+        for n, mention in FIG_AFTER.items():
+            if n in fig_seen:
+                continue
+            if re.search(mention + r"(?![0-9])", text):
+                body.append(figure_html(n)); fig_seen.add(n)
+                lof.append((n, FIGCAP[n][1], f"fig{n}"))
         for secid, nums in list(pending_extra.items()):
             if sec == secid:
                 for n in nums:
@@ -275,7 +275,7 @@ th, td {{ border-top: 0.5pt solid #999; border-bottom: 0.5pt solid #999; padding
   text-align: left; vertical-align: top; }}
 thead th {{ border-bottom: 0.8pt solid #333; background: #f6f6f6; font-family: "Liberation Sans", sans-serif; font-size: 8.4pt; }}
 tbody tr {{ break-inside: avoid; }}
-tbody td:first-child {{ white-space: nowrap; }}
+table:not(.toctab) tbody td:first-child {{ white-space: nowrap; }}
 figure {{ margin: 0.8em 0 1em; break-inside: avoid; text-align: center; }}
 figure img {{ display: block; margin: 0 auto; width: 100%; height: auto; }}
 figure.tall img {{ width: 13cm; }}

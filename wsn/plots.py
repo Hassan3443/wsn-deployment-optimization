@@ -4,6 +4,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Circle
+from matplotlib.lines import Line2D
 
 
 def draw_deployment(ax, model, ind, title):
@@ -168,31 +169,63 @@ def plot_convergence_generations(curves, path, title):
 
 
 def plot_sensitivity(arms, method, path, title):
-    """One panel per metric; arms on the y axis, mean +/- 1 std as a bar with an
-    error bar, so every parameter arm can be read against the baseline.
+    """Fitness on its own row, coverage and sensors underneath, all three on axes
+    zoomed to the range of the arms (except the sensor count, which starts at
+    zero), with a dotted line at the baseline mean so every arm reads directly as
+    a difference from the baseline. A bar chart would need a truncated axis to
+    show the differences; a dot plot does not.
 
-    arms: list of (label, dict of metrics) in the order to draw.
+    arms: list of (label, dict of metrics) in the order to draw, baseline first.
     """
-    metrics = [("fitness", "fitness", 1.0), ("coverage", "coverage %", 100.0),
-               ("sensors", "sensors", 1.0)]
-    fig, axes = plt.subplots(1, 3, figsize=(11, 0.42 * len(arms) + 1.6), dpi=130)
-    y = np.arange(len(arms))[::-1]
+    n = len(arms)
+    y = np.arange(n)[::-1]
     labels = [a[0] for a in arms]
-    for ax, (key, name, scale) in zip(axes, metrics):
+    fig = plt.figure(figsize=(8.6, 6.9), dpi=150)
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.55, 1.0], hspace=0.34, wspace=0.10,
+                          left=0.245, right=0.985, top=0.92, bottom=0.135)
+    axf = fig.add_subplot(gs[0, :])
+    axc = fig.add_subplot(gs[1, 0], sharey=axf)
+    axs = fig.add_subplot(gs[1, 1], sharey=axf)
+    panels = [(axf, "fitness", "fitness (axis zoomed to the arms)", 1.0, True),
+              (axc, "coverage", "coverage % (axis zoomed)", 100.0, False),
+              (axs, "sensors", "sensors", 1.0, False)]
+    for ax, key, name, scale, show_labels in panels:
         m = np.array([a[1][key][0] * scale for a in arms])
         sd = np.array([a[1][key][1] * scale for a in arms])
         base = m[0]
-        colors = ["#1f2937"] + ["#2563eb" if abs(v - base) < 1e-9 else "#dc2626"
+        colors = ["#111827"] + ["#2563eb" if v > base else ("#dc2626" if v < base else "#6b7280")
                                 for v in m[1:]]
-        ax.barh(y, m - (m.min() - (m.max() - m.min()) * 0.15) if key == "fitness" else m,
-                xerr=sd, color=colors, alpha=0.85,
-                left=(m.min() - (m.max() - m.min()) * 0.15) if key == "fitness" else 0)
-        ax.set_yticks(y)
-        ax.set_yticklabels(labels if key == "fitness" else [])
+        ax.axvline(base, color="#111827", lw=0.9, ls=(0, (3, 2)), zorder=1)
+        ax.errorbar(m, y, xerr=sd, fmt="none", ecolor="#9ca3af", elinewidth=1.1,
+                    capsize=2.5, zorder=2)
+        ax.scatter(m, y, s=46, c=colors, zorder=3, linewidths=0)
+        if key == "sensors":
+            ax.set_xlim(0, float(np.max(m + sd)) * 1.10)
+        else:
+            lo, hi = float(np.min(m - sd)), float(np.max(m + sd))
+            pad = (hi - lo) * 0.18
+            ax.set_xlim(lo - pad, hi + pad * 1.7)
+        if show_labels:
+            ax.set_yticks(y)
+            ax.set_yticklabels(labels, fontsize=8.5)
+        else:
+            ax.tick_params(labelleft=False)
         ax.set_xlabel(name, fontsize=9)
-        ax.tick_params(axis="x", labelsize=8)
+        ax.tick_params(axis="x", labelsize=8.5)
         ax.grid(alpha=0.25, axis="x")
-    axes[0].set_title(f"{title}: mean +/- 1 std over 5 seeds (bar 1 = baseline)", fontsize=10)
-    fig.tight_layout()
+        if key == "fitness":
+            span = ax.get_xlim()[1] - ax.get_xlim()[0]
+            for v, d, yy in zip(m[1:], sd[1:], y[1:]):
+                if abs(v - base) < 2:
+                    continue
+                ax.annotate(f"{v - base:+.0f}", (v + d + 0.015 * span, yy),
+                            ha="left", va="center", fontsize=7.5, color="#374151")
+            ax.set_title(f"{title}: mean and 1 std over 5 seeds, dotted line = baseline",
+                         fontsize=10)
+    handles = [Line2D([], [], marker="o", ls="", color="#111827", label="baseline arm"),
+               Line2D([], [], marker="o", ls="", color="#2563eb", label="better than the baseline"),
+               Line2D([], [], marker="o", ls="", color="#dc2626", label="worse than the baseline"),
+               Line2D([], [], marker="o", ls="", color="#6b7280", label="equal to the baseline")]
+    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=8.5)
     fig.savefig(path)
     plt.close(fig)
