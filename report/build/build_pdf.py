@@ -24,8 +24,8 @@ FIGCAP = {
     9: ("convergence_generations_A.png", "Terrain A, best fitness so far against generation: the GA plotted alone, the MA plotted alone, each on its own axes with its own generation axis, and the two together for comparison with a zoom on the first 150 generations. Mean over 5 runs, one standard deviation band."),
     10: ("convergence_generations_B.png", "Terrain B (corridors): the same three panels, GA alone, MA alone, and the two together."),
     11: ("convergence_generations_C.png", "Terrain C (scattered): the same three panels, GA alone, MA alone, and the two together."),
-    12: ("sensitivity_ga.png", "Parameter sensitivity of the genetic algorithm on terrain A, one factor at a time, 5 seeds per arm."),
-    13: ("sensitivity_ma.png", "Parameter sensitivity of the memetic algorithm on terrain A, one factor at a time, 5 seeds per arm."),
+    12: ("sensitivity_ga.png", "Parameter sensitivity of the genetic algorithm on terrain A, one factor at a time, 5 seeds per arm. The dark bar is the baseline, red bars are arms that differ from it and blue bars are arms indistinguishable from it; the fitness axis is zoomed to the range of the arms so the differences are visible, and the coverage and sensor axes start at zero."),
+    13: ("sensitivity_ma.png", "Parameter sensitivity of the memetic algorithm on terrain A, one factor at a time, 5 seeds per arm. The dark bar is the baseline, red bars are arms that differ from it and blue bars are arms indistinguishable from it; the fitness axis is zoomed to the range of the arms so the differences are visible, and the coverage and sensor axes start at zero."),
 }
 # figures inserted after the paragraph that mentions them (by number)
 FIG_AFTER = {"gui_window.png": [1], "diagram_usecase.png": [2], "diagram_system.png": [3],
