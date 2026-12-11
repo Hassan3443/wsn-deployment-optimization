@@ -93,6 +93,126 @@
    "generations": 19995,
    "evaluations": 40000,
    "seconds": 38.3
+  },
+  {
+   "seed": 8,
+   "fitness": 17748.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 60,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 37.1
+  },
+  {
+   "seed": 9,
+   "fitness": 17744.0,
+   "coverage": 0.9997753818508536,
+   "connectivity": 1.0,
+   "sensors": 60,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 37.7
+  },
+  {
+   "seed": 10,
+   "fitness": 17748.0,
+   "coverage": 0.9998876909254267,
+   "connectivity": 1.0,
+   "sensors": 58,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 38.3
+  },
+  {
+   "seed": 11,
+   "fitness": 17750.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 58,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 37.4
+  },
+  {
+   "seed": 12,
+   "fitness": 17747.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 40.0
+  },
+  {
+   "seed": 13,
+   "fitness": 17747.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 38.4
+  },
+  {
+   "seed": 14,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 39.0
+  },
+  {
+   "seed": 15,
+   "fitness": 17747.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 38.2
+  },
+  {
+   "seed": 16,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 38.7
+  },
+  {
+   "seed": 17,
+   "fitness": 17749.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 59,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 37.7
+  },
+  {
+   "seed": 18,
+   "fitness": 17751.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 57,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 36.9
+  },
+  {
+   "seed": 19,
+   "fitness": 17748.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 60,
+   "generations": 19995,
+   "evaluations": 40000,
+   "seconds": 37.5
   }
  ]
 }
