@@ -78,6 +78,10 @@ The answer is a placement: a set of grid cells where sensors stand, each either 
 
 Alongside the numbers, the window draws the placement: obstacles, covered and uncovered cells, sensor positions, the links that make up the communication graph, the base station, and any sensor that is switched on but cut off from the network. The two views are of the same run, which matters because a single fitness value hides the difference between a deployment with a small hole far from the base and a deployment with a disconnected cluster.
 
+Figure 1 (gui_window.png) is the window itself, captured after a run on terrain A with the memetic algorithm. The left column is the input side: terrain, method and seed, then the evolution, mutation, network and memetic parameters, every one of them a field the marker can change, with the default in `wsn/config.py` shown in it. The right side is the output side: the four headline numbers the search is judged by, the parameter set the run actually used, the deployment map with obstacles, covered cells, sensors, links and the base station, and the fitness curve for the same run. The status chip at the top right of the output panel says whether the run finished and whether the result is feasible.
+
+*Figure 1. The window after a run on terrain A with the memetic algorithm: the inputs column on the left, the metrics, deployment map and fitness curve on the right.*
+
 ### 2.2 The solution as the system sees it
 
 Under the GUI the program is a small pipeline. A terrain object is built from a size, a list of obstacle rectangles and a base station, and it precomputes, once per sensing range, the list of cells that a sensor on each free cell would cover, taking both distance and line of sight into account. That precomputation is the main design decision behind the runtime: after it, evaluating a candidate costs one array union over the coverage lists of its active sensors instead of a fresh geometric test per sensor and cell. The line-of-sight test between two cells is cached for the same reason.
@@ -112,17 +116,17 @@ The honest limitation is that results hold for these three terrains only. Three 
 
 ### 2.6 Use-case diagram
 
-Figure 1 (diagram_usecase.png) shows the six use cases from the user's side: choose a terrain, set the search parameters, run the genetic algorithm, run the memetic algorithm, view the deployment map, and view the fitness curve. The actor is the student or the marker running the program; the system boundary contains the optimiser and the two views.
+Figure 2 (diagram_usecase.png) shows the six use cases from the user's side: choose a terrain, set the search parameters, run the genetic algorithm, run the memetic algorithm, view the deployment map, and view the fitness curve. The actor is the student or the marker running the program; the system boundary contains the optimiser and the two views.
 
-*Figure 1. Use cases: the student or marker as the actor, six use cases inside the system boundary.*
+*Figure 2. Use cases: the student or marker as the actor, six use cases inside the system boundary.*
 
 ---
 
 ## 3. Applied Algorithms
 
-All the algorithms in this section run on the same model objects and the same fitness function, and all of them are limited by the same budget of 40,000 fitness evaluations. Figure 2 (diagram_system.png) shows how the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, and the fitness drives the search loop, with the memetic repair phase attached to the loop rather than replacing it.
+All the algorithms in this section run on the same model objects and the same fitness function, and all of them are limited by the same budget of 40,000 fitness evaluations. Figure 3 (diagram_system.png) shows how the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, and the fitness drives the search loop, with the memetic repair phase attached to the loop rather than replacing it.
 
-*Figure 2. How the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, the fitness drives the search loop, and the memetic repair phase hangs off the loop.*
+*Figure 3. How the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, the fitness drives the search loop, and the memetic repair phase hangs off the loop.*
 
 ### 3.1 State, actions and state space
 
@@ -142,9 +146,9 @@ In the genetic algorithm these three appear as mutations and as the obstacle rep
 
 ### 3.2 Encoding
 
-The encoding is the fixed pool of 80 slots described in section 3.1: two arrays, positions and active flags, with the pool size fixed by `N_MAX = 80` and the number of sensors free to be anything from 0 to 80. Figure 3 (diagram_encoding.png) shows one individual as a strip of slots, with the three moves drawn underneath.
+The encoding is the fixed pool of 80 slots described in section 3.1: two arrays, positions and active flags, with the pool size fixed by `N_MAX = 80` and the number of sensors free to be anything from 0 to 80. Figure 4 (diagram_encoding.png) shows one individual as a strip of slots, with the three moves drawn underneath.
 
-*Figure 3. One individual as a strip of 80 slots, with the three moves (add, remove, move) drawn underneath.*
+*Figure 4. One individual as a strip of 80 slots, with the three moves (add, remove, move) drawn underneath.*
 
 **Why a fixed pool with a free count, and not a variable-length string.** A placement of unknown size is naturally a list whose length is itself a decision. Encoding it as a variable-length list would make crossover a matching problem: two parents of 61 and 74 sensors have no obvious pairing, and any pairing rule introduces a bias that is hard to justify. With a fixed pool every individual has the same shape, so slot i of one parent has a slot i in the other, and uniform crossover is a per-slot coin flip. The pool size of 80 was chosen from the data rather than guessed: the greedy baseline needs between 61 and 72 sensors on the three terrains, so a pool of 60 would have made the greedy solution unrepresentable and a much larger pool would have wasted search on slots that are never used.
 
@@ -172,9 +176,9 @@ where C is the number of free cells covered by a sensor that can reach the base 
 
 ### 3.4 The genetic algorithm
 
-Figure 4 (diagram_ga_flow.png) is the flowchart of the loop described here, and the memetic hook is drawn on it in dashed form so that the GA path can be read on its own.
+Figure 5 (diagram_ga_flow.png) is the flowchart of the loop described here, and the memetic hook is drawn on it in dashed form so that the GA path can be read on its own.
 
-*Figure 4. The genetic algorithm: initialisation, evaluation, budget check, elitism, tournament selection, crossover, mutation, obstacle repair, the memetic hook (dashed), survivors and the next generation.*
+*Figure 5. The genetic algorithm: initialisation, evaluation, budget check, elitism, tournament selection, crossover, mutation, obstacle repair, the memetic hook (dashed), survivors and the next generation.*
 
 **Initialisation.** Each of the 30 individuals starts from a jittered square grid. The grid side is the smallest square that holds `N_START = 45` points, so 7 x 7 = 49 points, each placed at the centre of its cell of the 7 x 7 partition of the map and then displaced by a normal perturbation with a standard deviation of a quarter of the cell width, about 3.6 grid units. The 4 surplus points are dropped at random, which keeps the number of sensors at exactly 45 while leaving which region loses a point to chance, so no corner is systematically empty. The 45 points are written into slots 0 to 44 and switched on; the remaining 35 slots stay inactive. A unit test checks that the initial population really contains 45 active sensors, because an earlier version of the code claimed 45 and produced about 56.
 
@@ -198,9 +202,9 @@ If mutation switches every sensor off, one slot is switched back on at random, s
 
 ### 3.5 The memetic algorithm
 
-The memetic algorithm is the same GA with a local search attached to the offspring. Figure 5 (diagram_ma_flow.png) shows the repair loop on its own.
+The memetic algorithm is the same GA with a local search attached to the offspring. Figure 6 (diagram_ma_flow.png) shows the repair loop on its own.
 
-*Figure 5. The local search: up to eight repair attempts per call, an even choice between coverage repair and connectivity repair, the change test, acceptance and write-back.*
+*Figure 6. The local search: up to eight repair attempts per call, an even choice between coverage repair and connectivity repair, the change test, acceptance and write-back.*
 
 **When it fires.** On every fifth offspring, counted within a generation, so the offspring at positions 0, 5, 10 and so on of each generation receive a local search; with 28 offspring per generation that is about six calls per generation. The interval of 5 is the parameter `LS_EVERY`. It is a compromise: a local search on every offspring would spend the whole budget on repairs and leave the population almost unchanged, while a much longer interval would let the GA run effectively alone.
 
@@ -222,7 +226,7 @@ The one place where the code goes beyond the literal statement of the method is 
 
 ### 3.6 Baselines
 
-Two reference methods are run beside the two search methods. They are baselines for comparison and are not the project's answer to the problem; they exist so that the evolutionary results can be read against something simpler.
+Two reference methods are run beside the two search methods. The algorithms assessed in this report are the genetic algorithm of section 3.4 and the memetic algorithm of section 3.5, and they are the only two methods the project is judged on. The methods in this section are reference points that exist so the evolutionary results can be read against something simpler; neither of them is a substitute for either search method, and neither is used to produce a deployment that the report then presents as its answer.
 
 **Random search.** Independent random individuals drawn from the same jittered-grid generator as the GA's initial population, with the number of sensors drawn uniformly between 45 and 80 for each individual, evaluated one after another until the 40,000-evaluation budget is spent, keeping the best seen. It has no memory and no operators: each candidate is unrelated to the last. It answers the question "how good is a plausible-looking layout with no search at all", which is a low bar that a genetic algorithm is expected to clear, and on terrain A the plain GA does not clear it.
 
@@ -234,7 +238,7 @@ Neither baseline has a seed, so they appear once in each table, and neither is a
 
 ### 3.7 One code base
 
-Everything above is a single Python program, and Table 1 maps it. It needs NumPy, Matplotlib and the standard library's Tkinter to run, and SciPy for the statistics in the analysis script only, so the GUI and the search have no dependency that the marker has to install beyond those three, and the file boundaries follow the algorithm boundaries.
+Everything above is a single Python program, and Table 1 maps it. It needs NumPy, Matplotlib and the standard library's Tkinter to run, and SciPy for the statistics in the analysis script only, so the GUI and the search have no dependency that the marker has to install beyond those three, and the file boundaries follow the algorithm boundaries. The suite in `tests/` runs in about forty seconds and its fifteen tests pass (`python -m unittest discover -s tests`), covering coverage, connectivity, fitness accounting, the operators, line-of-sight symmetry and the initial-population count.
 
 *Table 1. The code base: one file per responsibility.*
 
@@ -253,13 +257,13 @@ Everything above is a single Python program, and Table 1 maps it. It needs NumPy
 
 The genetic algorithm and the memetic algorithm are not two programs. `make_ma_class()` builds a class from the GA and a mixin that overrides exactly one method, the local-search hook, which in the GA does nothing. That is why the two methods differ only where the memetic phase acts, and why a fix to the GA is automatically a fix to the MA.
 
-Figure 11 (diagram_classes.png) draws the classes as they exist in the code rather than as they might be
+Figure 12 (diagram_classes.png) draws the classes as they exist in the code rather than as they might be
 designed: the model owns the terrain and creates the individuals, the GA holds a model and its own
 parameters, the memetic class is the mixin and the GA together, and the module functions that drive a
 run sit outside the classes. The mixin is drawn as a mixin, not as a superclass, because that is what
 the code does.
 
-*Figure 11. The classes as they exist in the code: composition where one object owns another, the MA mixin overriding the GA's local-search hook, and the module functions that drive a run.*
+*Figure 12. The classes as they exist in the code: composition where one object owns another, the MA mixin overriding the GA's local-search hook, and the module functions that drive a run.*
 
 ### 3.8 An exact relay search, and where backtracking belongs
 
@@ -376,12 +380,12 @@ better solution than the greedy one or proving that none exists. On a
 so a single node of the search costs tens of milliseconds and the tree is far
 too wide to close.
 
-Figure 12 (backtracking_nodes.png) plots nodes against instance size on a
+Figure 13 (backtracking_nodes.png) plots nodes against instance size on a
 logarithmic axis, with the stopped runs marked separately. The curve is the whole argument of this
 section: exact and cheap while the instance is small, and past a certain size
 the search does not finish at all.
 
-*Figure 12. Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately.*
+*Figure 13. Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately.*
 
 #### 3.8.5 What it costs against the repair it replaces
 
@@ -515,7 +519,7 @@ Three results in this table argue against the comfortable version of the story, 
 
 ### 4.4 Convergence
 
-The convergence figures (`images/convergence_generations_A.png`, `_B.png` and `_C.png`) plot the best fitness so far against the generation index, one panel per terrain, with the GA and the MA as separate curves, the mean over 5 runs and a band of one standard deviation, and a zoom panel on the first 150 generations. `images/convergence.png` plots the same data against the evaluation count, with the random-init variants, the unguided MA and random search on the same axes.
+The convergence figures (Figures 7, 8 and 9; `images/convergence_generations_A.png`, `_B.png` and `_C.png`) plot the best fitness so far against the generation index, one figure per terrain and three panels in each: the GA plotted alone, the MA plotted alone, and the two together for comparison with a zoom on the first 150 generations. The GA and the MA each get their own axes and their own generation axis, because they do not finish at the same generation: the MA runs 651 generations where the GA runs 1,428, so a shared axis would hide most of the MA's curve. Each curve is the mean over 5 runs with a band of one standard deviation. `images/convergence.png` plots the same data against the evaluation count, with the random-init variants, the unguided MA and random search on the same axes.
 
 Measured on those traces, the mean curve of each method reaches within 1 percent of its own final value at generation 42 for the MA on terrain A, 62 on C and 159 on B, against 404 for the GA on A, 558 on C and 898 on B. The MA therefore gets to its plateau about ten times sooner in generations. The comparison in generations flatters the MA, though, and the report should not stop there: for the same 40,000 evaluations the MA runs only 651, 595 and 651 generations on A, B and C, against 1,428 for the GA on all three. Measured in evaluations the MA's plateau is still earlier, but by a factor of three to ten rather than ten: converting a generation index to evaluations with each method's own average (61 evaluations per generation for the MA, 28 for the GA) puts the MA's plateau at roughly 2,600, 3,800 and 10,700 evaluations on A, C and B, against 11,300, 15,600 and 25,100 for the GA. Those converted figures are approximate, because a generation's cost varies within a run.
 
@@ -525,15 +529,17 @@ The GA's curves also explain the result in section 4.3. Its mean curve is still 
 
 ### 4.5 Parameter sensitivity
 
-The sensitivity study varies one factor at a time around the configuration in `wsn/config.py` on terrain A, with 5 seeds per arm and a reduced budget of 6,000 evaluations per run so that the whole study fits in a few hours. Every arm is compared with a baseline arm at the same reduced budget, which is why the baseline numbers differ from the full-budget table in section 4.2 (the baseline MA scores 17,734 at 6,000 evaluations and 17,740 at 40,000, and uses 73.2 sensors against 67.7). Thirteen arms were run for each method, covering the tournament size (2 and 5), the crossover rate (0.5 and 1.0), the two mutation rates (0.05 and 0.30 for the jitter, 0.01 and 0.08 for the toggle), the population size (12 and 60), elitism (0 and 5) and steady-state survivors.
+The sensitivity study varies one factor at a time around the configuration in `wsn/config.py` on terrain A, with 5 seeds per arm and a reduced budget of 6,000 evaluations per run so that the whole study fits in a few hours. Every arm is compared with a baseline arm at the same reduced budget, which is why the baseline numbers differ from the full-budget table in section 4.2 (the baseline MA scores 17,734 at 6,000 evaluations and 17,740 at 40,000, and uses 73.2 sensors against 67.7). Thirteen arms were run for each method, each compared against a baseline arm at the same reduced budget, covering the tournament size (2 and 5), the crossover rate (0.5 and 1.0), the two mutation rates (0.05 and 0.30 for the jitter, 0.01 and 0.08 for the toggle), the population size (12 and 60), elitism (0 and 5) and steady-state survivors.
 
 **What moved, for the GA.** Three factors dominate. Removing elitism is the worst change in the whole study, from 17,202 down to 15,766, a loss of 1,436 fitness points, which is the empirical justification for keeping two elites. Raising the add/remove rate to 0.08 costs 1,414, because the population then churns its sensor set faster than selection can exploit. A tournament of 2 costs 732, so the mild pressure of 3 is doing real work. On the other side, a tournament of 5 gains 252, steady-state survivors gain 421, a smaller population of 12 gains 341, and the lower mutation rates gain about 200 each. The crossover rate barely matters at all (0.5 gains 131, 1.0 loses 59), which is consistent with the competing-conventions discussion in section 3.2: if index-wise crossover is close to noise, its rate has little effect either way.
 
 **What moved, for the MA.** The MA is far steadier. Eight of its thirteen arms stay within 5 fitness points of the baseline, because the local search repairs whatever the operators produce, and the largest loss in the whole MA study is 402 points against the GA's 1,436. Only two changes hurt: the toggle rate at 0.08 (-402) and removing elitism (-360), and both push it out of feasibility (0 of 5 runs feasible). The interesting movements are in the sensors column rather than in fitness: lowering the jitter rate to 0.05 drops the sensor count from 73.2 to 68.8 with no loss in fitness, and raising it to 0.30 pushes the count to 78.6 and out of feasibility. For the MA, the mutation rate is a sensor-count dial more than a coverage dial.
 
+**The sixth factor, the local search.** The sweep does not contain a local-search arm, because removing or retuning the local search is not a one-factor change that leaves the rest of the configuration comparable: the search it feeds is what the repairs act on. It is measured instead by the unguided ablation in Table 2, which is the strongest form of the axis, since it removes the local search rather than retuning it. On terrain A at the full 40,000-evaluation budget over 6 seeds, the MA with an unguided coverage repair scores 17,724 +/- 6 with 99.92 +/- 0.04 percent coverage and 70.0 +/- 3.3 sensors and is feasible in 0 of 6 runs, against 17,740, 100 percent, 67.7 +/- 1.9 and 20 of 20 for the MA as reported. Removing the guidance therefore costs little in fitness, 16 points, and everything in feasibility, and it costs 2.3 sensors: the guided repair is what closes the last holes and what lets the method stop paying for relays it does not need. What the local search's own settings do is not measured here. The eight repair rounds per call and the every-fifth-offspring interval were held fixed at the values in `wsn/config.py` throughout the study, and no arm varies either of them, so this report makes no claim about how sensitive the MA is to those two numbers.
+
 **What this means.** Two conclusions are worth carrying into the discussion. First, elitism and a moderate add/remove rate are load-bearing for both methods, and the GA is much more sensitive to its operator settings than the MA: the same changes move the GA by up to 1,436 points and the MA by up to 402. That is an argument for the memetic approach that has nothing to do with the final fitness, namely that it makes the result depend less on tuning. Second, no arm changes the ordering of the two methods, and no arm makes the GA feasible, which is a useful check on the main conclusion.
 
-All the p-values in this study are at best 0.0625, the floor for 5 pairs, so none of the individual arm comparisons is significant after correction; the arms are read as directional indications of which factors matter, and the largest effects (elitism 0, toggle 0.08, tournament 2) are large enough in fitness terms to be credible without a test.
+The study is drawn in Figures 10 and 11, one panel per metric, every arm against the baseline arm. All the p-values in this study are at best 0.0625, the floor for 5 pairs, so none of the individual arm comparisons is significant after correction; the arms are read as directional indications of which factors matter, and the largest effects (elitism 0, toggle 0.08, tournament 2) are large enough in fitness terms to be credible without a test.
 
 ### 4.6 Feasibility
 
@@ -613,6 +619,8 @@ Load-bearing for the GA only: the tournament size and the population size. A tou
 
 Slack: the crossover rate, for both methods. Halving it gains 131 points for the GA and loses 1 for the MA; raising it to 1.0 loses 59 and 4. Given the competing-conventions problem discussed in section 3.2, that is what one would expect: if index-wise crossover is close to a random recombination of spatially organised parents, its rate has little effect either way, and the search is being carried by mutation and, in the MA, by the local search.
 
+Measured by ablation rather than by retuning: the local search itself. Removing its guidance costs 16 fitness points, 17,724 against 17,740 on terrain A over 6 seeds, and takes the method from 20 of 20 feasible runs to 0 of 6, while adding 2.3 sensors, 70.0 against 67.7. That is the axis with the largest effect in the whole study on the thing the project actually asks for, a deployment that is complete and connected, and it is the reason the memetic algorithm is the method this report recommends. Its own two settings, the eight repair rounds and the every-fifth-offspring interval, were held fixed and never varied, so nothing here says how much they matter.
+
 Worth knowing: for the MA, the jitter rate acts as a sensor-count dial. Lowering it to 0.05 drops the sensor count from 73.2 to 68.8 with no loss in fitness; raising it to 0.30 pushes the count to 78.6 and out of feasibility. For a user who cares more about sensor count than about the last fraction of a coverage point, that is the knob to turn, and it is a cheap experiment to repeat at the full budget.
 
 Two practical conclusions. The MA is far steadier across its parameter arms, with eight of thirteen arms inside 5 fitness points of the baseline against the GA's spread of up to 1,436, so a team that cannot afford to tune has a reason to prefer it that has nothing to do with the final fitness. And no arm in the study reverses the ordering of the two methods or makes the GA feasible, which is a useful check that the main conclusion is not an artefact of one configuration.
@@ -654,7 +662,7 @@ Ordered by how much each item would strengthen the report, not by how interestin
 
 ### 6.1 Conclusion
 
-This project built a small, complete optimiser for one hard placement problem and used it to compare two search methods. The problem is to place sensors on a 100 x 100 grid with rectangular obstacles so that every free cell is covered, every sensor that is switched on can reach the base station over multi-hop links, and as few sensors as possible are used. The program encodes a deployment as a fixed pool of 80 candidate slots with an active flag, scores it with a weighted sum that credits coverage only from sensors that can reach the base station, and searches with either a genetic algorithm or a memetic algorithm that adds two targeted repairs, one for coverage holes and one for cuts in the network. Random search, greedy set cover and greedy followed by redundancy pruning are implemented beside them as reference points. The whole thing runs from a desktop GUI with every parameter exposed, from a command line, or as a scripted experiment that produced the 92 runs analysed in section 4, and it is covered by a unit test suite and reproducible from a seed.
+This project built a small, complete optimiser for one hard placement problem and used it to compare two search methods. The problem is to place sensors on a 100 x 100 grid with rectangular obstacles so that every free cell is covered, every sensor that is switched on can reach the base station over multi-hop links, and as few sensors as possible are used. The program encodes a deployment as a fixed pool of 80 candidate slots with an active flag, scores it with a weighted sum that credits coverage only from sensors that can reach the base station, and searches with either a genetic algorithm or a memetic algorithm that adds two targeted repairs, one for coverage holes and one for cuts in the network. Random search, greedy set cover and greedy followed by redundancy pruning are implemented beside them as reference points. The algorithms assessed in this report are the genetic algorithm and the memetic algorithm; the reference methods replace neither of them, and the exact relay search of section 3.8 is a different and narrower problem, relays for a fixed sensor set, and is presented as a comparison rather than as a substitute for the search. The whole thing runs from a desktop GUI with every parameter exposed, from a command line, or as a scripted experiment that produced the 92 runs analysed in section 4, and it is covered by a unit test suite and reproducible from a seed.
 
 What was found is, first, that the memetic algorithm solves the problem and the genetic algorithm does not. The MA returned 100 percent coverage with every sensor connected in every run on all three terrains, 20 of 20 and 5 of 5 and 5 of 5, while the GA returned a feasible deployment in none of them, 0 of 20 and 0 of 5 and 0 of 5. On the main terrain the MA's advantage over the GA is 51 fitness points and 0.29 coverage points with a 95 percent confidence interval that excludes zero and p = 8.8e-05 over 20 paired seeds. The mechanism is that the local search attacks the two ways a deployment fails, a hole and a cut, directly, while the GA's operators can only recombine and jitter what its population already contains.
 
@@ -754,9 +762,10 @@ python experiments/make_diagrams.py           # the five report diagrams; writes
 | `experiments/run_experiments.py` | the main experiment, resumable, writing `results.json` |
 | `experiments/analyze.py` | the statistics and plots behind section 4, writing `summary.md` |
 | `experiments/add_generation_traces.py` | the per-generation traces, verified against the stored results |
+| `experiments/replot_convergence.py` | redraws the per-generation figures from those traces, without re-running anything |
 | `experiments/run_sensitivity.py` | the one-factor-at-a-time sensitivity study |
 | `experiments/analyze_sensitivity.py` | the sensitivity tables, writing `sensitivity.md` |
-| `experiments/make_diagrams.py` | the five report diagrams |
+| `experiments/make_diagrams.py` | the six drawn report diagrams: system, GA flow, MA flow, use cases, encoding and classes |
 | `experiments/results.json` | the raw data of every run |
 | `experiments/gen_traces.json` | the per-generation best-fitness curves |
 | `experiments/sensitivity.json`, `sensitivity.md` | the sensitivity raw data and tables |

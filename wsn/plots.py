@@ -126,10 +126,43 @@ def draw_convergence_generations(ax, curves, title):
             ins.spines[side].set_linewidth(0.7)
 
 
+_SERIES_COLORS = {"GA": "#2563eb", "MA": "#dc2626", "GA-rand": "#60a5fa",
+                  "MA-rand": "#f87171", "MA-unguided": "#f59e0b", "RS": "#6b7280"}
+
+
+def draw_one_method(ax, name, runs, title):
+    """Draw a single method's mean curve on its own Axes, one plot per method, so
+    the GA and the MA are never read off the same set of axes."""
+    color = _SERIES_COLORS.get(name, "#374151")
+    n = min(len(r) for r in runs)
+    arr = np.array([r[:n] for r in runs], dtype=float)
+    x = np.arange(n)
+    m = arr.mean(axis=0)
+    sd = arr.std(axis=0, ddof=1) if len(runs) > 1 else np.zeros(n)
+    ax.plot(x, m, color=color, lw=1.9, label=f"{name} ({len(runs)} runs)")
+    ax.fill_between(x, m - sd, m + sd, color=color, alpha=0.14,
+                    label="mean +/- 1 std")
+    ax.set_xlabel("generation")
+    ax.set_ylabel("best fitness so far")
+    ax.set_title(title, fontsize=10)
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8, loc="lower right")
+
+
 def plot_convergence_generations(curves, path, title):
-    fig, ax = plt.subplots(figsize=(7.2, 4.4), dpi=130)
-    draw_convergence_generations(ax, curves, title)
-    fig.tight_layout()
+    """One figure per terrain with the two methods as separate plots (GA panel,
+    MA panel) plus a third panel that puts them together for comparison."""
+    fig, axes = plt.subplots(1, 3, figsize=(13.4, 4.0), dpi=130,
+                             gridspec_kw={"width_ratios": [1, 1, 1.2]})
+    head = title.split("\n")[0]
+    for ax, name in zip(axes[:2], ("GA", "MA")):
+        if name in curves:
+            draw_one_method(ax, name, curves[name], f"{name} alone")
+        else:
+            ax.axis("off")
+    draw_convergence_generations(axes[2], curves, "GA and MA together")
+    fig.suptitle(head, fontsize=11)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
     fig.savefig(path)
     plt.close(fig)
 

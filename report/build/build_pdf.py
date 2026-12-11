@@ -13,24 +13,25 @@ SHORT = "WSN Deployment Optimisation: GA and MA"
 
 # figure captions: number -> (file, caption)
 FIGCAP = {
-    1: ("diagram_usecase.png", "Use cases: the student or marker as the actor, six use cases inside the system boundary."),
-    2: ("diagram_system.png", "How the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, the fitness drives the search loop, and the memetic repair phase hangs off the loop."),
-    3: ("diagram_encoding.png", "One individual as a strip of 80 slots, with the three moves (add, remove, move) drawn underneath."),
-    4: ("diagram_ga_flow.png", "The genetic algorithm: initialisation, evaluation, budget check, elitism, tournament selection, crossover, mutation, obstacle repair, the memetic hook (dashed), survivors and the next generation."),
-    5: ("diagram_ma_flow.png", "The local search: up to eight repair attempts per call, an even choice between coverage repair and connectivity repair, the change test, acceptance and write-back."),
-    6: ("convergence_generations_A.png", "Terrain A: best fitness so far against generation, GA and MA as separate curves, mean over 5 runs with a one standard deviation band, zoom on the first 150 generations."),
-    7: ("convergence_generations_B.png", "Terrain B (corridors): the same plot."),
-    8: ("convergence_generations_C.png", "Terrain C (scattered): the same plot."),
-    9: ("sensitivity_ga.png", "Parameter sensitivity of the genetic algorithm on terrain A, one factor at a time, 5 seeds per arm."),
-    10: ("sensitivity_ma.png", "Parameter sensitivity of the memetic algorithm on terrain A, one factor at a time, 5 seeds per arm."),
-    11: ("diagram_classes.png", "The classes as they exist in the code: composition where one object owns another, the MA mixin overriding the GA's local-search hook, and the module functions that drive a run."),
-    12: ("backtracking_nodes.png", "Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately."),
+    1: ("gui_window.png", "The window after a run on terrain A with the memetic algorithm: the inputs column on the left, the metrics, deployment map and fitness curve on the right."),
+    2: ("diagram_usecase.png", "Use cases: the student or marker as the actor, six use cases inside the system boundary."),
+    3: ("diagram_system.png", "How the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, the fitness drives the search loop, and the memetic repair phase hangs off the loop."),
+    4: ("diagram_encoding.png", "One individual as a strip of 80 slots, with the three moves (add, remove, move) drawn underneath."),
+    5: ("diagram_ga_flow.png", "The genetic algorithm: initialisation, evaluation, budget check, elitism, tournament selection, crossover, mutation, obstacle repair, the memetic hook (dashed), survivors and the next generation."),
+    6: ("diagram_ma_flow.png", "The local search: up to eight repair attempts per call, an even choice between coverage repair and connectivity repair, the change test, acceptance and write-back."),
+    7: ("convergence_generations_A.png", "Terrain A, best fitness so far against generation: the GA plotted alone, the MA plotted alone, each on its own axes with its own generation axis, and the two together for comparison with a zoom on the first 150 generations. Mean over 5 runs, one standard deviation band."),
+    8: ("convergence_generations_B.png", "Terrain B (corridors): the same three panels, GA alone, MA alone, and the two together."),
+    9: ("convergence_generations_C.png", "Terrain C (scattered): the same three panels, GA alone, MA alone, and the two together."),
+    10: ("sensitivity_ga.png", "Parameter sensitivity of the genetic algorithm on terrain A, one factor at a time, 5 seeds per arm."),
+    11: ("sensitivity_ma.png", "Parameter sensitivity of the memetic algorithm on terrain A, one factor at a time, 5 seeds per arm."),
+    12: ("diagram_classes.png", "The classes as they exist in the code: composition where one object owns another, the MA mixin overriding the GA's local-search hook, and the module functions that drive a run."),
+    13: ("backtracking_nodes.png", "Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately."),
 }
 # figures inserted after the paragraph that mentions them (by number)
-FIG_AFTER = {"diagram_usecase.png": [1], "diagram_system.png": [2], "diagram_encoding.png": [3],
-             "diagram_ga_flow.png": [4], "diagram_ma_flow.png": [5],
-             "diagram_classes.png": [11], "backtracking_nodes.png": [12]}
-EXTRA_FIGS = [("4.4", [6, 7, 8]), ("4.5", [9, 10])]
+FIG_AFTER = {"gui_window.png": [1], "diagram_usecase.png": [2], "diagram_system.png": [3],
+             "diagram_encoding.png": [4], "diagram_ga_flow.png": [5], "diagram_ma_flow.png": [6],
+             "diagram_classes.png": [12], "backtracking_nodes.png": [13]}
+EXTRA_FIGS = [("4.4", [7, 8, 9]), ("4.5", [10, 11])]
 
 
 def _sup(seg):
