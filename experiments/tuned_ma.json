@@ -1,0 +1,213 @@
+{
+ "config": {
+  "pop_size": 12,
+  "tournament": 5,
+  "survivor": "steady",
+  "elite": 2,
+  "ls_every": 5,
+  "ls_rounds": 8,
+  "budget": 40000
+ },
+ "runs": [
+  {
+   "seed": 0,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 9579,
+   "evaluations": 40000,
+   "seconds": 26.7
+  },
+  {
+   "seed": 1,
+   "fitness": 17751.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 57,
+   "generations": 9616,
+   "evaluations": 40000,
+   "seconds": 27.7
+  },
+  {
+   "seed": 2,
+   "fitness": 17747.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 9805,
+   "evaluations": 40000,
+   "seconds": 28.1
+  },
+  {
+   "seed": 3,
+   "fitness": 17748.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 60,
+   "generations": 9716,
+   "evaluations": 40000,
+   "seconds": 28.1
+  },
+  {
+   "seed": 4,
+   "fitness": 17747.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 9844,
+   "evaluations": 40000,
+   "seconds": 27.6
+  },
+  {
+   "seed": 5,
+   "fitness": 17747.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 9451,
+   "evaluations": 40000,
+   "seconds": 26.5
+  },
+  {
+   "seed": 6,
+   "fitness": 17747.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 9567,
+   "evaluations": 40000,
+   "seconds": 27.0
+  },
+  {
+   "seed": 7,
+   "fitness": 17748.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 60,
+   "generations": 10203,
+   "evaluations": 40000,
+   "seconds": 28.8
+  },
+  {
+   "seed": 8,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 9573,
+   "evaluations": 40000,
+   "seconds": 26.3
+  },
+  {
+   "seed": 9,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 9937,
+   "evaluations": 40000,
+   "seconds": 28.4
+  },
+  {
+   "seed": 10,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 9648,
+   "evaluations": 40000,
+   "seconds": 27.7
+  },
+  {
+   "seed": 11,
+   "fitness": 17747.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 9451,
+   "evaluations": 40000,
+   "seconds": 26.1
+  },
+  {
+   "seed": 12,
+   "fitness": 17748.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 60,
+   "generations": 9801,
+   "evaluations": 40000,
+   "seconds": 26.8
+  },
+  {
+   "seed": 13,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 9932,
+   "evaluations": 40000,
+   "seconds": 28.1
+  },
+  {
+   "seed": 14,
+   "fitness": 17745.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 63,
+   "generations": 9378,
+   "evaluations": 40000,
+   "seconds": 26.2
+  },
+  {
+   "seed": 15,
+   "fitness": 17748.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 60,
+   "generations": 9880,
+   "evaluations": 40000,
+   "seconds": 27.4
+  },
+  {
+   "seed": 16,
+   "fitness": 17749.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 59,
+   "generations": 9898,
+   "evaluations": 40000,
+   "seconds": 26.2
+  },
+  {
+   "seed": 17,
+   "fitness": 17748.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 60,
+   "generations": 9818,
+   "evaluations": 40000,
+   "seconds": 27.2
+  },
+  {
+   "seed": 18,
+   "fitness": 17747.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 9843,
+   "evaluations": 40000,
+   "seconds": 28.1
+  },
+  {
+   "seed": 19,
+   "fitness": 17749.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 59,
+   "generations": 9536,
+   "evaluations": 40000,
+   "seconds": 26.9
+  }
+ ]
+}
