@@ -656,7 +656,7 @@ Six things limit what the numbers in this section can support, and section 5.6 l
 
 ### 5.1 What the results mean for the project's question
 
-The project asked whether a genetic algorithm and a memetic algorithm can decide where to put sensors so that an area is completely covered and every sensor can reach the base station, and the answer is yes. The memetic algorithm returned a feasible deployment in every run on all three terrains (Table 5). The genetic algorithm as configured in section 3.4 returned none. Section 4.3 shows that the second statement is about the configuration rather than about genetic algorithms: the same code, tuned to three settings the sensitivity study pointed at, is feasible in 17 of 20 runs on terrain A, 2 of 5 on B and 3 of 5 on C, scores 6.9 fitness points above the default MA with 7.5 fewer sensors on terrain A, is within noise of it on fitness on B and C with 10.6 and 11.2 fewer sensors there, and is feasible less often. Both configurations are in-sample for terrain A, since the settings came from a sweep on that terrain. The same three changes were also run on the MA, and they are worth 6.95 fitness points and 6.95 sensors to it: 17,747 +/- 1 with 60.7 +/- 1.4 sensors and 20 of 20 runs feasible, better than the default MA on both counts with all twenty pairs moving the same way (section 4.3). The settings are worth as much to the MA in sensors and much less to it in fitness, because the GA starts from 0 of 20 feasible runs and the MA from 20 of 20. With the MA carrying the GA's three settings, the differences between them on terrain A are 0.05 fitness points and 0.55 sensors, both with intervals spanning zero; what remains is that the tuned MA is feasible in 20 of 20 runs against the tuned GA's 17 of 20 and runs in 27.3 seconds against 38.0, and that the three settings came from the GA's sweep, so the tie is at worst for the MA. The comparison in this report is therefore between two configurations built from the same sweep on the main terrain, and the configuration matters to both of them.
+The project asked whether a genetic algorithm and a memetic algorithm can decide where to put sensors so that an area is completely covered and every sensor can reach the base station, and the answer is yes. The memetic algorithm returned a feasible deployment in every run on all three terrains (Table 5). The genetic algorithm as configured in section 3.4 returned none. Section 4.3 shows that the second statement is about the configuration rather than about genetic algorithms: the same code, tuned to three settings the sensitivity study pointed at, is feasible in 17 of 20 runs on terrain A, 2 of 5 on B and 3 of 5 on C, scores 6.9 fitness points above the default MA with 7.5 fewer sensors on terrain A, is within noise of it on fitness on B and C with 10.6 and 11.2 fewer sensors there, and is feasible less often. Both configurations are in-sample for terrain A, since the settings came from a sweep on that terrain. The same three changes were also run on the MA, and they are worth 6.95 fitness points and 6.95 sensors to it: 17,747 +/- 1 with 60.7 +/- 1.4 sensors and 20 of 20 runs feasible, better than the default MA on both counts with all twenty pairs moving the same way (section 4.3). They are worth as much to the MA in sensors and much less in fitness, since the GA starts from 0 of 20 feasible runs and the MA from 20 of 20. With the MA carrying the GA's three settings, the differences between them on terrain A are 0.05 fitness points and 0.55 sensors, both with intervals spanning zero; what remains is that the tuned MA is feasible in 20 of 20 runs against the tuned GA's 17 of 20 and runs in 27.3 seconds against 38.0, and that the three settings came from the GA's sweep, so the tie is at worst for the MA. The comparison is therefore between two configurations built from the same sweep, and the configuration matters to both.
 
 The headline is therefore a comparison of two methods as configured, and the configuration matters more than the family. Two further results cut against the comfortable version of it: no search method beats greedy set cover followed by pruning on sensor count on terrain C, and the default GA is worse than random search on terrain A. Section 5.2 and section 5.3 take those in turn.
 
@@ -862,34 +862,34 @@ Every one of these reads and writes JSON under `experiments/` and none needs the
 | path | one line |
 |---|---|
 | `wsn/config.py` | every parameter in one place |
-| `wsn/terrain.py` | the grid, the obstacles, line of sight and its cache, the three terrains, the coverage precomputation |
-| `wsn/model.py` | the individual, coverage, connectivity, connected components and the fitness function |
-| `wsn/ga.py` | the genetic algorithm: operators, budget accounting, survivor selection, the local-search hook |
-| `wsn/ma.py` | the memetic local search: coverage and connectivity repairs, the nudge, acceptance and write-back |
+| `wsn/terrain.py` | the grid, the obstacles, line of sight and its cache, the terrains, the coverage precomputation |
+| `wsn/model.py` | the individual, coverage, connectivity, components and the fitness function |
+| `wsn/ga.py` | the GA: operators, budget accounting, survivors, the local-search hook |
+| `wsn/ma.py` | the local search: both repairs, the nudge, acceptance and write-back |
 | `wsn/baselines.py` | random search, greedy set cover and redundancy pruning |
 | `wsn/plots.py` | the deployment, convergence and per-generation figures |
-| `wsn/run_single.py` | the headless single-run core behind the GUI, with every parameter passed in |
+| `wsn/run_single.py` | the headless single-run core behind the GUI |
 | `main.py` | one GA and one MA run from the command line, saving the deployment plots |
 | `gui.py` | the desktop interface |
 | `experiments/run_experiments.py` | the main experiment, resumable, writing `results.json` |
 | `experiments/analyze.py` | the statistics and plots behind section 4, writing `summary.md` |
-| `experiments/add_generation_traces.py` | the per-generation traces, verified against the stored results |
-| `experiments/replot_convergence.py` | redraws the per-generation figures from those traces, without re-running anything |
+| `experiments/add_generation_traces.py` | the traces, checked against the stored results |
+| `experiments/replot_convergence.py` | redraws the figures from those traces |
 | `experiments/run_sensitivity.py` | the one-factor-at-a-time sensitivity study |
 | `experiments/analyze_sensitivity.py` | the sensitivity tables, writing `sensitivity.md` |
-| `experiments/make_diagrams.py` | the six drawn report diagrams: system, GA flow, MA flow, use cases, encoding and classes |
-| `experiments/run_tuned_ga.py` | the tuned GA and the steady-state-only arm at the full budget, resumable, writing `tuned_ga.json` |
-| `experiments/run_tuned_ma.py` | the tuned MA at the full budget, resumable, writing `tuned_ma.json` on terrain A and `tuned_ma_bc.json` with `--terrain B` or `--terrain C` |
-| `experiments/exact_optimum.py` | the mixed-integer model and the exact optimum on the reduced instance, writing `exact.json` and `exact.md` |
-| `experiments/backtracking_relays.py` | the exact relay placement by backtracking, writing `backtracking.json` |
+| `experiments/make_diagrams.py` | the six diagrams: system, the two flows, use cases, encoding, classes |
+| `experiments/run_tuned_ga.py` | the tuned GA and the steady-state arm, resumable, writing `tuned_ga.json` |
+| `experiments/run_tuned_ma.py` | the tuned MA, writing `tuned_ma.json` and `tuned_ma_bc.json` |
+| `experiments/exact_optimum.py` | the MIP and the exact optimum, writing `exact.json` and `exact.md` |
+| `experiments/backtracking_relays.py` | the exact relay placement, writing `backtracking.json` |
 | `experiments/plot_timing.py` | the wall-time figure, drawn from the stored runs |
-| `experiments/capture_gui.py` | runs the GUI headlessly and captures the figure of section 2.1 |
+| `experiments/capture_gui.py` | the GUI figure of section 2.1 |
 | `experiments/results.json` | the raw data of every run |
 | `experiments/gen_traces.json` | the per-generation best-fitness curves |
 | `experiments/tuned_ga.json`, `tuned_ma.json`, `tuned_ma_bc.json` | the tuned and steady-state runs of section 4.3 |
-| `experiments/exact.json`, `exact.md` | the reduced-instance optimum and the method comparison against it |
+| `experiments/exact.json`, `exact.md` | the reduced-instance optimum and the comparison against it |
 | `experiments/backtracking.json` | the relay-search comparison data |
-| `experiments/sensitivity.json`, `sensitivity.md` | the sensitivity raw data and tables |
-| `tests/test_basic.py` | coverage, connectivity, fitness accounting, line-of-sight symmetry, the initial population count, the budget |
-| `tests/test_extra.py` | the generation trace, steady-state survivors, `ls_every`, input validation, the GUI's run function |
-| `images/` | the convergence, deployment, sensitivity and diagram figures |
+| `experiments/sensitivity.json`, `sensitivity.md` | the sensitivity data and tables |
+| `tests/test_basic.py` | coverage, connectivity, fitness, symmetry, the initial count, the budget |
+| `tests/test_extra.py` | the traces, steady state, `ls_every`, validation, the GUI run |
+| `images/` | every figure in the report |
