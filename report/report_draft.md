@@ -404,7 +404,7 @@ relays are needed; the greedy construction connects everything with 42. The
 exact search explored 44,276 nodes in 46 seconds without either finding a
 better solution than the greedy one or proving that none exists. On a
 100 × 100 grid the frontier at each depth is on the order of a thousand cells,
-so a single node of the search costs about a millisecond and the tree is far
+so a single node of the search costs about a millisecond (46 seconds over 44,276 nodes) and the tree is far
 too wide to close.
 
 Figure 8 plots nodes against instance size on a
@@ -417,7 +417,7 @@ the search does not finish at all.
 #### 3.8.5 What it costs against the repair it replaces
 
 On the side-40 two-sensor instance, where both methods can be run to
-completion, the exact search returns 2 relays after 47 nodes and 0.30 seconds.
+completion, the exact search returns 2 relays after 47 nodes and 0.30 seconds, about 6 ms per node, a figure dominated by the fixed cost of building the instance rather than by the search itself, which is why it is higher than the millisecond per node of the 100 x 100 run.
 The memetic algorithm's connectivity repair, run on the same sensor set,
 reaches full connectivity in 13 repair calls, in about one millisecond, by
 moving two sensors rather than placing relays; the covered area goes from 524
@@ -475,13 +475,13 @@ two search methods were run with the project's default parameters, including
 that 45-sensor start and a nudge of 2 to 4 cells against a communication range
 of 3, so they are not rescaled to the instance: what this measures is the default
 configuration on a small grid, not a tuned method, and none of the four finds
-the optimum.
+the optimum: the greedy placements use 15, and over the 20 seeds the best single run is 14 for the GA and 15 for the MA, so no run of either method reaches 12.
 
 Two limits are worth stating plainly. The instance is small. At 20 x 20 with the
 ranges scaled in proportion (`RS` = 2, `RC` = 3) the same program found no
 feasible point in 90 seconds even with the greedy bound added to the model, and
-a 14 x 14 instance reached 26 sensors against a dual bound of 18 before its time
-limit. The flow formulation that encodes connectivity is weak at that size; no
+a 14 x 14 instance reached 26 sensors against a dual bound of 18 before its 60-second
+time limit. The flow formulation that encodes connectivity is weak at that size; no
 stronger formulation was tried here, so that is an observation about this model
 rather than a claim about the problem. The gaps are
 one instance's numbers, reported as such, and twenty seeds per method are the
@@ -527,7 +527,7 @@ All the numbers in this section come from `experiments/results.json` (one record
 | C | greedy | 1 | 18,128 +/- 0 | 100.00 +/- 0.00 | 64.0 +/- 0.0 | n/a | 2.3 | 1/1 |
 | C | greedy-pruned | 1 | 18,130 +/- 0 | 100.00 +/- 0.00 | 62.0 +/- 0.0 | n/a | 2.4 | 1/1 |
 
-Table 2 reports means with standard deviations over the seeds, ddof = 1. Fitness is the objective value described in section 3.3, coverage is the fraction of free cells covered by base-connected sensors, sensors is the number of active sensors in the returned deployment, and feasible means 100 percent coverage with every active sensor connected. The random search evaluates one independent individual per evaluation, so its generations column is the number of individuals tried; the greedy placements have no generations because they do not evolve anything. The GA-steady row is steady-state survivors alone, with everything else at the default; the GA-tuned rows are that plus a population of 12 and a tournament of 5, one configuration chosen from the sweep in section 4.5, run at the full budget on the same seeds. That choice was made on terrain A with the first five of those seeds, so the A row is in-sample at both terrain and seed level; B and C are the check on whether it carries, and section 4.3 reports both. The MA-tuned row applies the same three settings to the memetic algorithm, with its own two local-search settings unchanged, at the full budget on the same twenty seeds of terrain A.
+Table 2 reports means with standard deviations over the seeds, ddof = 1. The p-values in Table 3 are from SciPy's paired Wilcoxon test, which uses the normal approximation when there are ties; for 20 pairs that all move the same way the exact two-sided value would be about 1.9e-06, so the reported 8.8e-05 is the more conservative of the two. Fitness is the objective value described in section 3.3, coverage is the fraction of free cells covered by base-connected sensors, sensors is the number of active sensors in the returned deployment, and feasible means 100 percent coverage with every active sensor connected. The random search evaluates one independent individual per evaluation, so its generations column is the number of individuals tried; the greedy placements have no generations because they do not evolve anything. The GA-steady row is steady-state survivors alone, with everything else at the default; the GA-tuned rows are that plus a population of 12 and a tournament of 5, one configuration chosen from the sweep in section 4.5, run at the full budget on the same seeds. That choice was made on terrain A with the first five of those seeds, so the A row is in-sample at both terrain and seed level; B and C are the check on whether it carries, and section 4.3 reports both. The MA-tuned row applies the same three settings to the memetic algorithm, with its own two local-search settings unchanged, at the full budget on the same twenty seeds of terrain A.
 
 ### 4.3 Paired comparisons
 
@@ -574,7 +574,7 @@ At the full 40,000 evaluations on those 20 seeds the configuration gives 17,747 
 
 On terrains B and C, with the seeds of the main comparison, the same configuration gives 17,810 +/- 49 against the MA's 17,824 on B, and 18,123 +/- 11 against 18,118 on C, with 10.6 and 11.2 fewer sensors and all five pairs in the same direction each time (p = 0.0625, the floor for five pairs). B and C share the base corner, the ranges and the obstacle family with A, and five seeds cannot separate two methods this close, so this is a check of direction rather than a confirmation out of sample. What it supports is that the configuration is not a terrain-A artefact, and that tuning the GA changes the ranking on fitness and on sensor count while leaving the MA ahead on reliability.
 
-The reliability difference is 17 of 20, 2 of 5 and 3 of 5 for the tuned GA against 20 of 20, 5 of 5 and 5 of 5 for the MA. No single terrain separates those rates at these sample sizes; pooled it is 22 of 30 against 30 of 30, which a one-sided Fisher exact test puts at p = 0.0023. The MA is therefore the more reliable method, though 30 of 30 is not a guarantee: its one-sided 95 percent lower bound is about 90 percent.
+The reliability difference is 17 of 20, 2 of 5 and 3 of 5 for the tuned GA against 20 of 20, 5 of 5 and 5 of 5 for the MA. No single terrain separates those rates at these sample sizes; pooled it is 22 of 30 against 30 of 30, which a one-sided Fisher exact test puts at p = 0.0023. The terrain A third of that pool is in-sample for the tuned GA, so the pooled figure is a description of this study's runs rather than an out-of-sample estimate. The MA is therefore the more reliable method, though 30 of 30 is not a guarantee: its one-sided 95 percent lower bound is about 90 percent.
 
 **The same three settings are worth as much to the MA.** Running the memetic algorithm with steady-state survivors, a population of 12 and a tournament of 5, with its own local-search settings unchanged, gives 17,747 +/- 1 with 60.7 +/- 1.4 sensors and 20 of 20 runs feasible, in 9,724 +/- 207 generations and 27.3 seconds per run against the default MA's 651 generations and 44.3 seconds. Against the default MA that is 6.95 fitness points more and 6.95 fewer sensors, every one of the twenty pairs moving the same way in both (Wilcoxon p = 8.4e-05, Cliff's delta +1.00 and -1.00). So the earlier reading of this comparison, that the MA's side of it was an argument rather than a measurement, no longer holds: the configuration the sweep points at is worth about the same to both methods.
 
@@ -624,7 +624,7 @@ The sensitivity study varies one factor at a time around the configuration in `w
 
 The practical reading is that the repair budget per call matters more than the interval, and that 5 is a convenience rather than a tuned value. The grid ran at 6,000 evaluations, so its conclusions are about short-budget behaviour and are not extrapolated to 40,000 here.
 
-**What the methods cost in wall time.** Figure 14 puts the wall times of Table 2 side by side. Per run the memetic algorithm costs 1.8 times the GA on terrain A, 44.3 seconds against 24.9, and 1.04 and 1.21 times on B and C; the tuned GA takes 38.0 seconds on A and 37.4 and 37.9 on B and C, which makes it the fastest of the three searches there, and both greedy placements finish in about two and a half seconds. The shared evaluation budget is therefore not a shared time budget: the local search spends evaluations that the GA spends on random children, and each costs the same wall time, so the MA buys its feasibility with roughly 1.8 times the compute on terrain A and parity on the other two.
+**What the methods cost in wall time.** Figure 14 puts the wall times of Table 2 side by side. Per run the memetic algorithm costs 1.8 times the GA on terrain A, 44.3 seconds against 24.9, and 1.04 and 1.21 times on B and C; the tuned GA takes 38.0 seconds on A and 37.4 and 37.9 on B and C, which makes it the fastest of the three searches there, and both greedy placements finish in about two and a half seconds. The shared evaluation budget is therefore not a shared time budget: the local search spends evaluations that the GA spends on random children, and each costs the same wall time, so the MA buys its feasibility with roughly 1.8 times the compute on terrain A and parity on the other two. The 24.9 seconds for the default GA is the lowest of the GA-family times and sits well below the 38.2 and 38.0 seconds of the random-init GA and the tuned GA on the same budget; the runs were made in different sessions on a shared machine, so part of that gap is probably machine load, and the 1.8 figure is an upper estimate of the cost ratio.
 
 All the p-values in this study are at best 0.0625, the floor for 5 pairs, so none of the individual arm comparisons is significant after correction; the arms are read as directional indications of which factors matter, and the largest effects (elitism 0, toggle 0.08, tournament 2) are large enough in fitness terms to be credible without a test.
 
@@ -749,7 +749,7 @@ What was found is, first, that the memetic algorithm solves the problem and the 
 
 The one-sentence answer to the project's question is that a genetic algorithm with a targeted local search finds a complete and connected deployment on every terrain and seed tested here, that the same genetic algorithm without the local search reaches one in 17 of 20 runs once its survivor rule gives it many more selection-and-replacement cycles per evaluation, and that neither comes close to the minimum sensor count on the one instance where the minimum is known.
 
-What the work does not establish should be as clear as what it does. It does not show that the memetic algorithm is better than a greedy heuristic on sensor count, because it is not. It does not show that either method beats a published WSN-specific method, because none of the six papers reviewed was reimplemented. It does not show that the results generalise beyond three hand-written terrains with the base station in one corner, nor that the parameter set is tuned rather than chosen, nor that the sensor pool of 80 is large enough to be irrelevant, nor anything at all about energy or lifetime, since the objective is static and has no energy model. It does not prove optimality for the 100 x 100 terrains: the one proven optimum here is the reduced instance of section 3.8.7, where the two search methods and the two greedy heuristics all finish a quarter above it. The value of the deliverable is that the comparison is reproducible, that its failures are reported alongside its successes, and that the framework is shaped for the instances where the greedy shortcut stops working, which the future work in section 5.7 describes how to demonstrate.
+What the work does not establish should be as clear as what it does. It does not show that the memetic algorithm is better than a greedy heuristic on sensor count, because it is not. It does not show that either method beats a published WSN-specific method, because none of the six papers reviewed was reimplemented. It does not show that the results generalise beyond three hand-written terrains with the base station in one corner, nor that the parameter set is optimal: it was chosen by hand and then examined in the sensitivity study, and the two tuned configurations were built from that study on one terrain, nor that the sensor pool of 80 is large enough to be irrelevant, nor anything at all about energy or lifetime, since the objective is static and has no energy model. It does not prove optimality for the 100 x 100 terrains: the one proven optimum here is the reduced instance of section 3.8.7, where the two search methods and the two greedy heuristics all finish a quarter above it. The value of the deliverable is that the comparison is reproducible, that its failures are reported alongside its successes, and that the framework is shaped for the instances where the greedy shortcut stops working, which the future work in section 5.7 describes how to demonstrate.
 
 ### 6.2 Team roles and contributions
 
