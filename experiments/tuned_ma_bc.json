@@ -1,0 +1,123 @@
+{
+ "config": {
+  "pop_size": 12,
+  "tournament": 5,
+  "survivor": "steady",
+  "elite": 2,
+  "ls_every": 5,
+  "ls_rounds": 8,
+  "budget": 40000
+ },
+ "runs": [
+  {
+   "terrain": "B",
+   "seed": 0,
+   "fitness": 17838.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 8623,
+   "evaluations": 40000,
+   "seconds": 29.4
+  },
+  {
+   "terrain": "C",
+   "seed": 0,
+   "fitness": 18131.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 9665,
+   "evaluations": 40000,
+   "seconds": 57.1
+  },
+  {
+   "terrain": "B",
+   "seed": 1,
+   "fitness": 17833.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 67,
+   "generations": 9102,
+   "evaluations": 40000,
+   "seconds": 59.2
+  },
+  {
+   "terrain": "C",
+   "seed": 1,
+   "fitness": 18127.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 65,
+   "generations": 9879,
+   "evaluations": 40000,
+   "seconds": 67.3
+  },
+  {
+   "terrain": "B",
+   "seed": 2,
+   "fitness": 17832.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 68,
+   "generations": 9153,
+   "evaluations": 40000,
+   "seconds": 62.7
+  },
+  {
+   "terrain": "C",
+   "seed": 2,
+   "fitness": 18127.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 65,
+   "generations": 10213,
+   "evaluations": 40000,
+   "seconds": 69.5
+  },
+  {
+   "terrain": "B",
+   "seed": 3,
+   "fitness": 17837.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 63,
+   "generations": 8821,
+   "evaluations": 40000,
+   "seconds": 64.6
+  },
+  {
+   "terrain": "C",
+   "seed": 3,
+   "fitness": 18131.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 10057,
+   "evaluations": 40000,
+   "seconds": 62.2
+  },
+  {
+   "terrain": "B",
+   "seed": 4,
+   "fitness": 17833.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 67,
+   "generations": 9141,
+   "evaluations": 40000,
+   "seconds": 57.2
+  },
+  {
+   "terrain": "C",
+   "seed": 4,
+   "fitness": 18125.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 67,
+   "generations": 9683,
+   "evaluations": 40000,
+   "seconds": 67.3
+  }
+ ]
+}
