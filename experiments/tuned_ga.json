@@ -47,6 +47,18 @@
    "seconds": 38.6
   },
   {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 0,
+   "fitness": 17744.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 64,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 27.1
+  },
+  {
    "seed": 1,
    "fitness": 17742.0,
    "coverage": 0.9996630727762803,
@@ -77,6 +89,18 @@
    "generations": 19995,
    "evaluations": 40000,
    "seconds": 38.2
+  },
+  {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 1,
+   "fitness": 17744.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 64,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 26.7
   },
   {
    "seed": 2,
@@ -111,6 +135,18 @@
    "seconds": 36.3
   },
   {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 2,
+   "fitness": 17745.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 63,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 27.2
+  },
+  {
    "seed": 3,
    "fitness": 17745.0,
    "coverage": 1.0,
@@ -141,6 +177,18 @@
    "generations": 19995,
    "evaluations": 40000,
    "seconds": 37.5
+  },
+  {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 3,
+   "fitness": 17746.0,
+   "coverage": 0.9998876909254267,
+   "connectivity": 1.0,
+   "sensors": 60,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 26.5
   },
   {
    "seed": 4,
@@ -175,6 +223,18 @@
    "seconds": 39.0
   },
   {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 4,
+   "fitness": 17721.0,
+   "coverage": 0.998989218328841,
+   "connectivity": 1.0,
+   "sensors": 69,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 28.2
+  },
+  {
    "seed": 5,
    "fitness": 17749.0,
    "coverage": 1.0,
@@ -183,6 +243,18 @@
    "generations": 19995,
    "evaluations": 40000,
    "seconds": 38.4
+  },
+  {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 5,
+   "fitness": 17740.0,
+   "coverage": 0.9997753818508536,
+   "connectivity": 1.0,
+   "sensors": 64,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 28.0
   },
   {
    "seed": 6,
@@ -195,6 +267,18 @@
    "seconds": 35.9
   },
   {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 6,
+   "fitness": 17743.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 65,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 26.9
+  },
+  {
    "seed": 7,
    "fitness": 17747.0,
    "coverage": 1.0,
@@ -203,6 +287,18 @@
    "generations": 19995,
    "evaluations": 40000,
    "seconds": 38.3
+  },
+  {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 7,
+   "fitness": 17747.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 61,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 26.0
   },
   {
    "seed": 8,
@@ -215,6 +311,18 @@
    "seconds": 37.1
   },
   {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 8,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 26.0
+  },
+  {
    "seed": 9,
    "fitness": 17744.0,
    "coverage": 0.9997753818508536,
@@ -223,6 +331,18 @@
    "generations": 19995,
    "evaluations": 40000,
    "seconds": 37.7
+  },
+  {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 9,
+   "fitness": 17740.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 68,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 27.8
   },
   {
    "seed": 10,
@@ -235,6 +355,18 @@
    "seconds": 38.3
   },
   {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 10,
+   "fitness": 17744.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 64,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 26.8
+  },
+  {
    "seed": 11,
    "fitness": 17750.0,
    "coverage": 1.0,
@@ -243,6 +375,18 @@
    "generations": 19995,
    "evaluations": 40000,
    "seconds": 37.4
+  },
+  {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 11,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 26.9
   },
   {
    "seed": 12,
@@ -255,6 +399,18 @@
    "seconds": 40.0
   },
   {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 12,
+   "fitness": 17741.0,
+   "coverage": 0.9997753818508536,
+   "connectivity": 1.0,
+   "sensors": 63,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 26.6
+  },
+  {
    "seed": 13,
    "fitness": 17747.0,
    "coverage": 1.0,
@@ -263,6 +419,18 @@
    "generations": 19995,
    "evaluations": 40000,
    "seconds": 38.4
+  },
+  {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 13,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 27.2
   },
   {
    "seed": 14,
@@ -275,6 +443,18 @@
    "seconds": 39.0
   },
   {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 14,
+   "fitness": 17741.0,
+   "coverage": 0.9998876909254267,
+   "connectivity": 1.0,
+   "sensors": 65,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 27.4
+  },
+  {
    "seed": 15,
    "fitness": 17747.0,
    "coverage": 1.0,
@@ -283,6 +463,18 @@
    "generations": 19995,
    "evaluations": 40000,
    "seconds": 38.2
+  },
+  {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 15,
+   "fitness": 17740.0,
+   "coverage": 0.9996630727762803,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 26.1
   },
   {
    "seed": 16,
@@ -295,6 +487,18 @@
    "seconds": 38.7
   },
   {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 16,
+   "fitness": 17744.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 64,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 27.3
+  },
+  {
    "seed": 17,
    "fitness": 17749.0,
    "coverage": 1.0,
@@ -303,6 +507,18 @@
    "generations": 19995,
    "evaluations": 40000,
    "seconds": 37.7
+  },
+  {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 17,
+   "fitness": 17744.0,
+   "coverage": 0.9998876909254267,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 27.6
   },
   {
    "seed": 18,
@@ -315,6 +531,18 @@
    "seconds": 36.9
   },
   {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 18,
+   "fitness": 17746.0,
+   "coverage": 1.0,
+   "connectivity": 1.0,
+   "sensors": 62,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 28.9
+  },
+  {
    "seed": 19,
    "fitness": 17748.0,
    "coverage": 1.0,
@@ -323,6 +551,18 @@
    "generations": 19995,
    "evaluations": 40000,
    "seconds": 37.5
+  },
+  {
+   "terrain": "A",
+   "arm": "steady",
+   "seed": 19,
+   "fitness": 17741.0,
+   "coverage": 0.9997753818508536,
+   "connectivity": 1.0,
+   "sensors": 63,
+   "generations": 19986,
+   "evaluations": 40000,
+   "seconds": 26.7
   }
  ]
 }
