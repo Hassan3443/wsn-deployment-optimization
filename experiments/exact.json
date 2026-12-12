@@ -17,73 +17,377 @@
  "free_cells": 94,
  "exact": {
   "status": 0,
-  "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
-  "seconds": 80.8,
-  "candidates": 94,
-  "arcs": 1830,
-  "constraints": 3803,
+  "message": "reused from the previous run (proven optimal)",
   "sensors": 12,
-  "chosen": [
-   [
-    1,
-    1
-   ],
-   [
-    4,
-    1
-   ],
-   [
-    7,
-    1
-   ],
-   [
-    9,
-    2
-   ],
-   [
-    0,
-    4
-   ],
-   [
-    3,
-    4
-   ],
-   [
-    7,
-    4
-   ],
-   [
-    4,
-    6
-   ],
-   [
-    9,
-    7
-   ],
-   [
-    1,
-    8
-   ],
-   [
-    4,
-    8
-   ],
-   [
-    7,
-    8
-   ]
-  ],
-  "check": {
-   "sensors": 12,
-   "fitness": 176.0,
-   "coverage": 1.0,
-   "connectivity": 1.0
-  },
   "mip_gap": 0.0,
-  "dual_bound": 12.0,
-  "fun": 12.0,
   "coverage_lower_bound": 11,
   "greedy_pruned": 15
+ },
+ "per_seed": {
+  "GA": [
+   {
+    "seed": 0,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.0
+   },
+   {
+    "seed": 1,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.2
+   },
+   {
+    "seed": 2,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.8
+   },
+   {
+    "seed": 3,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.8
+   },
+   {
+    "seed": 4,
+    "sensors": 14,
+    "fitness": 174.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.9
+   },
+   {
+    "seed": 5,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.9
+   },
+   {
+    "seed": 6,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.0
+   },
+   {
+    "seed": 7,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.7
+   },
+   {
+    "seed": 8,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.0
+   },
+   {
+    "seed": 9,
+    "sensors": 14,
+    "fitness": 174.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.8
+   },
+   {
+    "seed": 10,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.8
+   },
+   {
+    "seed": 11,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.1
+   },
+   {
+    "seed": 12,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.8
+   },
+   {
+    "seed": 13,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.6
+   },
+   {
+    "seed": 14,
+    "sensors": 14,
+    "fitness": 174.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.0
+   },
+   {
+    "seed": 15,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.8
+   },
+   {
+    "seed": 16,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.9
+   },
+   {
+    "seed": 17,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 13.8
+   },
+   {
+    "seed": 18,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.3
+   },
+   {
+    "seed": 19,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.5
+   }
+  ],
+  "MA": [
+   {
+    "seed": 0,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.6
+   },
+   {
+    "seed": 1,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.7
+   },
+   {
+    "seed": 2,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.0
+   },
+   {
+    "seed": 3,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.9
+   },
+   {
+    "seed": 4,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.3
+   },
+   {
+    "seed": 5,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.6
+   },
+   {
+    "seed": 6,
+    "sensors": 17,
+    "fitness": 171.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.0
+   },
+   {
+    "seed": 7,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.8
+   },
+   {
+    "seed": 8,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.9
+   },
+   {
+    "seed": 9,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.2
+   },
+   {
+    "seed": 10,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.4
+   },
+   {
+    "seed": 11,
+    "sensors": 17,
+    "fitness": 171.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.0
+   },
+   {
+    "seed": 12,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.4
+   },
+   {
+    "seed": 13,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.3
+   },
+   {
+    "seed": 14,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.1
+   },
+   {
+    "seed": 15,
+    "sensors": 17,
+    "fitness": 171.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.7
+   },
+   {
+    "seed": 16,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.0
+   },
+   {
+    "seed": 17,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.0
+   },
+   {
+    "seed": 18,
+    "sensors": 16,
+    "fitness": 172.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 15.5
+   },
+   {
+    "seed": 19,
+    "sensors": 15,
+    "fitness": 173.0,
+    "coverage": 1.0,
+    "connectivity": 1.0,
+    "feasible": true,
+    "seconds": 14.7
+   }
+  ]
  },
  "methods": [
   {
@@ -101,40 +405,15 @@
    "fitness": 173.0
   },
   {
-   "method": "GA",
-   "runs": 4,
-   "sensors": 15.25,
-   "sensors_sd": 0.5,
-   "sensors_min": 15,
-   "sensors_max": 16,
-   "feasible": "4/4",
-   "fitness": 172.75,
-   "seconds": 21.91
-  },
-  {
-   "method": "greedy",
-   "runs": 1,
-   "sensors": 15,
-   "feasible": true,
-   "fitness": 173.0
-  },
-  {
-   "method": "greedy-pruned",
-   "runs": 1,
-   "sensors": 15,
-   "feasible": true,
-   "fitness": 173.0
-  },
-  {
    "method": "MA",
-   "runs": 4,
-   "sensors": 15.25,
-   "sensors_sd": 0.5,
+   "runs": 20,
+   "sensors": 15.65,
+   "sensors_sd": 0.7451598203705947,
    "sensors_min": 15,
-   "sensors_max": 16,
-   "feasible": "4/4",
-   "fitness": 172.75,
-   "seconds": 22.66
+   "sensors_max": 17,
+   "feasible": "20/20",
+   "fitness": 172.35,
+   "seconds": 15.0
   }
  ]
 }

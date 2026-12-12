@@ -199,7 +199,10 @@ def coverage_lower_bound(t, time_limit=120.0):
     return out
 
 
-def run_methods(model, seeds, budget, only=None):
+a_global = None
+
+
+def run_methods(model, seeds, budget, only=None, store=None):
     rows = []
     greedy = greedy_placement(model)
     g = model.fitness(greedy)[0]
@@ -213,8 +216,13 @@ def run_methods(model, seeds, budget, only=None):
                                    model.connectivity(gp)[1] >= 1 - 1e-12),
                      fitness=float(model.fitness(gp)[0])))
     for name in (["GA", "MA"] if not only else [only]):
+        done = {r["seed"]: r for r in (store or {}).get(name, [])}
         sensors, fit, feas, secs = [], [], 0, []
         for s in range(seeds):
+            if s in done:
+                sensors.append(done[s]["sensors"]); fit.append(done[s]["fitness"])
+                feas += int(done[s]["feasible"]); secs.append(done[s]["seconds"])
+                continue
             cls = make_ma_class(True) if name == "MA" else GA
             kw = dict(pop_size=30, budget=budget, tournament=3, cx_rate=0.9,
                       mut_pos=0.15, mut_toggle=0.03, elite=2, n_start=45, seed=s,
@@ -224,9 +232,19 @@ def run_methods(model, seeds, budget, only=None):
             t0 = time.time()
             algo = cls(model, **kw)
             ind, score = algo.run()
+            ok = bool(score[1] >= 1 - 1e-12 and score[2] >= 1 - 1e-12)
             sensors.append(int(score[3])); fit.append(float(score[0]))
-            feas += int(score[1] >= 1 - 1e-12 and score[2] >= 1 - 1e-12)
-            secs.append(time.time() - t0)
+            feas += int(ok); secs.append(time.time() - t0)
+            if store is not None:
+                store.setdefault(name, []).append(dict(
+                    seed=s, sensors=int(score[3]), fitness=float(score[0]),
+                    coverage=float(score[1]), connectivity=float(score[2]),
+                    feasible=ok, seconds=round(time.time() - t0, 1)))
+                if a_global is not None:
+                    a_global["per_seed"] = store
+                    json.dump(a_global, open(os.path.join(HERE, "exact.json"), "w"), indent=1)
+            print(f"  {name} seed {s}: {score[0]:.0f} sensors {score[3]} feasible {ok}",
+                  flush=True)
         rows.append(dict(method=name, runs=seeds, sensors=float(np.mean(sensors)),
                          sensors_sd=float(np.std(sensors, ddof=1)) if seeds > 1 else 0.0,
                          sensors_min=int(min(sensors)), sensors_max=int(max(sensors)),
@@ -276,7 +294,10 @@ def main():
     if a.skip_methods and os.path.exists(path):
         out["methods"] = json.load(open(path)).get("methods", [])
     if not a.skip_methods:
-        rows = run_methods(model, a.seeds, a.budget, only=a.only)
+        global a_global
+        a_global = out
+        prev = json.load(open(path)).get("per_seed", {}) if os.path.exists(path) else {}
+        rows = run_methods(model, a.seeds, a.budget, only=a.only, store=prev)
         if a.only and os.path.exists(path):
             old_rows = json.load(open(path)).get("methods", [])
             keep = [r for r in old_rows if r["method"] != a.only]

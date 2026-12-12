@@ -230,18 +230,20 @@ def main():
         for n, c, hid in sorted(lot))
 
     TEAM = [
-        ("Hassan Ashraf Hassan Elsaadawy", "212400301"),
-        ("Basem Hesham Essam El-Din Mostafa", "20240194"),
-        ("Ahmed Hesham Mohamed Fathy", "212231148"),
-        ("Youssef Mohamed Abdel-Alim", "20230695"),
-        ("Anton Magdy Samy Gad", "212400179"),
-        ("Amr Ahmed Mohamed", "212130620"),
+        ("Hassan Ashraf Hassan Elsaadawy", "212400301", "3", "AI"),
+        ("Basem Hesham Essam El-Din Mostafa", "20240194", "3", "IS"),
+        ("Ahmed Hesham Mohamed Fathy", "212231148", "4", "IS"),
+        ("Youssef Mohamed Abdel-Alim", "20230695", "3", "AI"),
+        ("Anton Magdy Samy Gad", "212400179", "3", "IS"),
+        ("Amr Ahmed Mohamed", "212130620", "4", "IS"),
     ]
     team_rows = "".join(
         f'<tr><td class="tn">{k}</td>'
         f'<td class="nm">{html.escape(nm)}</td>'
-        f'<td class="id" dir="ltr">{sid}</td></tr>'
-        for k, (nm, sid) in enumerate(TEAM, 1))
+        f'<td class="id" dir="ltr">{sid}</td>'
+        f'<td class="lvl">{lvl}</td>'
+        f'<td class="dep">{dep}</td></tr>'
+        for k, (nm, sid, lvl, dep) in enumerate(TEAM, 1))
 
     html_doc = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>{TITLE}</title>
@@ -291,13 +293,16 @@ p.ref {{ margin-left: 1.4em; text-indent: -1.4em; text-align: left; hyphens: non
 .titlepage .course {{ font-size: 11pt; margin-top: 2.2cm; }}
 .titlepage .proj {{ font-family: "Liberation Sans"; font-size: 12.5pt; margin-top: 1.6cm; }}
 .titlepage h1.t {{ font-size: 20pt; text-align: center; margin: 0.6cm 2cm 0; line-height: 1.25; }}
-.titlepage table.team {{ margin: 1.4cm auto 0; width: 12cm; font-size: 10.5pt; }}
+.titlepage table.team {{ margin: 1.4cm auto 0; width: 16cm; font-size: 10pt; }}
+.titlepage .deptnote {{ margin-top: 0.35cm; font-size: 9pt; color: #555; }}
+.titlepage table.team td.lvl {{ text-align: center; width: 1.3cm; }}
+.titlepage table.team td.dep {{ text-align: center; width: 2.4cm; }}
 .titlepage table.team th {{ font-family: "Liberation Sans"; font-size: 9.5pt; background: #fff;
   border-top: 0.5pt solid #999; border-bottom: 0.5pt solid #333; }}
 .titlepage table.team td {{ border-top: none; border-bottom: 0.5pt solid #ccc; padding: 4.5pt 4pt; }}
 .titlepage table.team td.tn {{ width: 1cm; color: #666; }}
 .titlepage table.team td.nm {{ font-family: "C059", "Liberation Serif", serif;
-  font-size: 11pt; text-align: left; padding-left: 6pt; }}
+  font-size: 10.5pt; text-align: left; padding-left: 6pt; }}
 .titlepage table.team td.id {{ font-family: "Liberation Serif"; font-size: 10.5pt;
   text-align: center; direction: ltr; letter-spacing: 0.2pt; }}
 .titlepage table.team td.fill {{ border-bottom: 0.6pt solid #666; }}
@@ -327,10 +332,10 @@ table.toctab td.pg a::after {{ content: target-counter(attr(href), page); }}
   <div class="proj" style="margin-top:0.5cm; font-weight:normal; font-size:11.5pt">
     using a Genetic Algorithm and a Memetic Algorithm</div>
   <table class="team">
-    <thead><tr><th>#</th><th>Name</th><th>Student ID</th></tr></thead>
+    <thead><tr><th>#</th><th>Name</th><th>Student ID</th><th>Level</th><th>Department</th></tr></thead>
     <tbody>{team_rows}</tbody>
   </table>
-
+  <div class="deptnote">AI = Artificial Intelligence &nbsp;&middot;&nbsp; IS = Information Systems</div>
 </div>
 
 <div class="toc">

@@ -467,13 +467,15 @@ The coverage-only relaxation of the same instance gives 11, so the connectivity
 requirement costs exactly one sensor there. Against that optimum, greedy set
 cover uses 15 sensors and greedy followed by pruning also 15, which is 25
 percent above the minimum, while the GA and the MA, at the same
-40,000-evaluation budget and 4 seeds each, use 15.25 +/- 0.5 and 15.25 +/-
-0.5 and are feasible in every run, 27 percent above it. The two search methods
-were run with the project's default parameters, including 45 starting sensors on
-a grid with 94 free cells and a nudge of 2 to 4 cells against a communication
-range of 3, so they are not rescaled to the instance: what this measures is the
-default configuration on a small grid, not a tuned method, and none of the four
-finds the optimum.
+40,000-evaluation budget and 20 seeds each, use 15.20 +/- 0.70 and 15.65 +/-
+0.75, 27 and 30 percent above it, and all four are feasible in every run. On a
+grid with 94 free cells the 45-sensor start already covers most of the map, so
+the coverage failure that drives the 100 x 100 results does not appear here. The
+two search methods were run with the project's default parameters, including
+that 45-sensor start and a nudge of 2 to 4 cells against a communication range
+of 3, so they are not rescaled to the instance: what this measures is the default
+configuration on a small grid, not a tuned method, and none of the four finds
+the optimum.
 
 Two limits are worth stating plainly. The instance is small. At 20 x 20 with the
 ranges scaled in proportion (`RS` = 2, `RC` = 3) the same program found no
@@ -481,12 +483,9 @@ feasible point in 90 seconds even with the greedy bound added to the model, and
 a 14 x 14 instance reached 26 sensors against a dual bound of 18 before its time
 limit. The flow formulation that encodes connectivity is weak at that size; no
 stronger formulation was tried here, so that is an observation about this model
-rather than a claim about the problem. And four
-seeds are not a distribution: the gaps are one instance's numbers, reported as
-such. The sample is four because one run at this budget costs about 22 seconds of
-wall time and the sessions that produced these numbers were bounded; it is a
-compute limit rather than a judgement about the evidence, and twenty seeds per
-method is the obvious improvement.
+rather than a claim about the problem. The gaps are
+one instance's numbers, reported as such, and twenty seeds per method are the
+sample behind them.
 
 ---
 
@@ -613,7 +612,7 @@ The sensitivity study varies one factor at a time around the configuration in `w
 
 The practical reading is that the repair budget per call matters more than the interval, and that 5 is a convenience rather than a tuned value. The grid ran at 6,000 evaluations, so its conclusions are about short-budget behaviour and are not extrapolated to 40,000 here.
 
-**What the methods cost in wall time.** Figure 14 puts the wall times of Table 2 side by side. Per run the memetic algorithm costs 1.8 times the GA on terrain A, 44.3 seconds against 24.9, and about the same on B and C; the tuned GA sits between them at 37 to 38 seconds, and both greedy placements finish in about two and a half seconds. The shared evaluation budget is therefore not a shared time budget: the local search spends evaluations that the GA spends on random children, and each costs the same wall time, so the MA buys its feasibility with roughly 1.8 times the compute on terrain A and parity on the other two.
+**What the methods cost in wall time.** Figure 14 puts the wall times of Table 2 side by side. Per run the memetic algorithm costs 1.8 times the GA on terrain A, 44.3 seconds against 24.9, and 1.04 and 1.21 times on B and C; the tuned GA takes 38.0 seconds on A and 37.4 and 37.9 on B and C, which makes it the fastest of the three searches there, and both greedy placements finish in about two and a half seconds. The shared evaluation budget is therefore not a shared time budget: the local search spends evaluations that the GA spends on random children, and each costs the same wall time, so the MA buys its feasibility with roughly 1.8 times the compute on terrain A and parity on the other two.
 
 All the p-values in this study are at best 0.0625, the floor for 5 pairs, so none of the individual arm comparisons is significant after correction; the arms are read as directional indications of which factors matter, and the largest effects (elitism 0, toggle 0.08, tournament 2) are large enough in fitness terms to be credible without a test.
 
