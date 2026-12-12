@@ -757,7 +757,7 @@ Six people, one area each, following the study division the team wrote when the 
 
 **Basem Hesham Essam El-Din Mostafa (212400204)** owned the terrain: the grid and its coordinate convention, the obstacle rectangles, the line-of-sight test and its cache, the three terrains and the per-cell coverage precomputation, and the configuration file that every other part reads its parameters from.
 
-**Youssef Mohamed Abdel-Alim (20230695)** owned the model: the individual and its fixed pool of slots, the coverage and connectivity computations, the connected components, and the fitness function the whole comparison rests on.
+**Youssef Mohamed Abdel-Alim (212300551)** owned the model: the individual and its fixed pool of slots, the coverage and connectivity computations, the connected components, and the fitness function the whole comparison rests on.
 
 **Amr Ahmed Mohamed (212130620)** owned the genetic algorithm: initialisation from the jittered grid, tournament selection, uniform crossover, the two mutation operators, the obstacle repair, survivor selection, and the evaluation accounting that keeps the budget honest.
 

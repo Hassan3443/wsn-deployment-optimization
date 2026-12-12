@@ -233,7 +233,7 @@ def main():
         ("Hassan Ashraf Hassan Elsaadawy", "212400301", "3", "AI"),
         ("Basem Hesham Essam El-Din Mostafa", "212400204", "3", "IS"),
         ("Ahmed Hesham Mohamed Fathy", "212231148", "4", "IS"),
-        ("Youssef Mohamed Abdel-Alim", "20230695", "3", "AI"),
+        ("Youssef Mohamed Abdel-Alim", "212300551", "3", "AI"),
         ("Anton Magdy Samy Gad", "212400179", "3", "IS"),
         ("Amr Ahmed Mohamed", "212130620", "4", "IS"),
     ]
