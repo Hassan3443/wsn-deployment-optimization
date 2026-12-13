@@ -1,4 +1,5 @@
 """Build WSN-Deployment-Report.pdf from report_draft.md (layout only, no content edits)."""
+
 import html
 import re
 import sys
@@ -11,27 +12,79 @@ OUT = Path("/downloads/WSN-Deployment-Report.pdf")
 TITLE = "Wireless Sensor Network Deployment Optimisation"
 SHORT = "WSN Deployment Optimisation: GA and MA"
 
-# figure captions: number -> (file, caption)
+
 FIGCAP = {
-    1: ("gui_window.png", "The window after a run on terrain A with the memetic algorithm at the default settings, 40,000 evaluations: the inputs column on the left, the metrics, deployment map and fitness curve on the right."),
-    2: ("diagram_usecase.png", "Use cases: the user as the actor, and the two run use cases including the results view."),
-    3: ("diagram_system.png", "How the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, the fitness drives the search loop, and the memetic repair phase hangs off the loop."),
-    4: ("diagram_encoding.png", "One individual as a strip of 80 slots, with the three moves (add, remove, move) drawn underneath."),
-    5: ("diagram_ga_flow.png", "The genetic algorithm: initialisation, evaluation, the budget check, elitism, tournament selection, crossover, mutation, obstacle repair, the memetic hook (dashed), the survivor box that builds the next generation, and the loop back to the evaluation."),
-    6: ("diagram_ma_flow.png", "The local search: up to eight repair attempts per call, an even choice between coverage repair and connectivity repair, the change test, acceptance and write-back."),
-    7: ("diagram_classes.png", "The classes as they exist in the code: composition where one object owns another, the MA mixin overriding the GA's local-search hook, and the module functions that drive a run."),
-    8: ("backtracking_nodes.png", "Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately."),
-    9: ("convergence_generations_A.png", "Terrain A, best fitness so far against generation: the GA plotted alone, the MA plotted alone, each on its own axes with its own generation axis, and the two together for comparison with a zoom on the first 150 generations. Mean over 5 runs, one standard deviation band."),
-    10: ("convergence_generations_B.png", "Terrain B (corridors): the same three panels, GA alone, MA alone, and the two together."),
-    11: ("convergence_generations_C.png", "Terrain C (scattered): the same three panels, GA alone, MA alone, and the two together."),
-    12: ("sensitivity_ga.png", "Parameter sensitivity of the genetic algorithm on terrain A, one factor at a time, 5 seeds per arm, 6,000 evaluations per run. Each dot is an arm mean with a one-standard-deviation bar, the dotted line is the baseline mean, and the number beside a dot is its fitness difference from the baseline. The fitness and coverage axes are zoomed to the range of the arms so that the differences are visible; the sensor axis starts at zero."),
-    14: ("timing_by_algorithm.png", "Wall time per run by algorithm on the three terrains, from the runs behind Table 2. The memetic algorithm costs 1.8 times the GA per run on terrain A and 1.04 and 1.21 times on B and C; the tuned GA is the fastest of the three searches on B and C; both greedy placements finish in about two and a half seconds. Random search, which ran on terrain A only at 75.5 seconds a run, is not drawn."),
-    13: ("sensitivity_ma.png", "Parameter sensitivity of the memetic algorithm on terrain A, one factor at a time, 5 seeds per arm, 6,000 evaluations per run. Each dot is an arm mean with a one-standard-deviation bar, the dotted line is the baseline mean, and the number beside a dot is its fitness difference from the baseline. The fitness and coverage axes are zoomed to the range of the arms so that the differences are visible; the sensor axis starts at zero."),
+    1: (
+        "gui_window.png",
+        "The window after a run on terrain A with the memetic algorithm at the default settings, 40,000 evaluations: the inputs column on the left, the metrics, deployment map and fitness curve on the right.",
+    ),
+    2: (
+        "diagram_usecase.png",
+        "Use cases: the user as the actor, and the two run use cases including the results view.",
+    ),
+    3: (
+        "diagram_system.png",
+        "How the pieces fit: terrain and coverage precomputation feed the encoding, the encoding feeds the fitness, the fitness drives the search loop, and the memetic repair phase hangs off the loop.",
+    ),
+    4: (
+        "diagram_encoding.png",
+        "One individual as a strip of 80 slots, with the three moves (add, remove, move) drawn underneath.",
+    ),
+    5: (
+        "diagram_ga_flow.png",
+        "The genetic algorithm: initialisation, evaluation, the budget check, elitism, tournament selection, crossover, mutation, obstacle repair, the memetic hook (dashed), the survivor box that builds the next generation, and the loop back to the evaluation.",
+    ),
+    6: (
+        "diagram_ma_flow.png",
+        "The local search: up to eight repair attempts per call, an even choice between coverage repair and connectivity repair, the change test, acceptance and write-back.",
+    ),
+    7: (
+        "diagram_classes.png",
+        "The classes as they exist in the code: composition where one object owns another, the MA mixin overriding the GA's local-search hook, and the module functions that drive a run.",
+    ),
+    8: (
+        "backtracking_nodes.png",
+        "Nodes explored by the exact relay search against instance size, on a logarithmic axis, with the runs that stopped without a proof marked separately.",
+    ),
+    9: (
+        "convergence_generations_A.png",
+        "Terrain A, best fitness so far against generation: the GA plotted alone, the MA plotted alone, each on its own axes with its own generation axis, and the two together for comparison with a zoom on the first 150 generations. Mean over 5 runs, one standard deviation band.",
+    ),
+    10: (
+        "convergence_generations_B.png",
+        "Terrain B (corridors): the same three panels, GA alone, MA alone, and the two together.",
+    ),
+    11: (
+        "convergence_generations_C.png",
+        "Terrain C (scattered): the same three panels, GA alone, MA alone, and the two together.",
+    ),
+    12: (
+        "sensitivity_ga.png",
+        "Parameter sensitivity of the genetic algorithm on terrain A, one factor at a time, 5 seeds per arm, 6,000 evaluations per run. Each dot is an arm mean with a one-standard-deviation bar, the dotted line is the baseline mean, and the number beside a dot is its fitness difference from the baseline. The fitness and coverage axes are zoomed to the range of the arms so that the differences are visible; the sensor axis starts at zero.",
+    ),
+    14: (
+        "timing_by_algorithm.png",
+        "Wall time per run by algorithm on the three terrains, from the runs behind Table 2. The memetic algorithm costs 1.8 times the GA per run on terrain A and 1.04 and 1.21 times on B and C; the tuned GA is the fastest of the three searches on B and C; both greedy placements finish in about two and a half seconds. Random search, which ran on terrain A only at 75.5 seconds a run, is not drawn.",
+    ),
+    13: (
+        "sensitivity_ma.png",
+        "Parameter sensitivity of the memetic algorithm on terrain A, one factor at a time, 5 seeds per arm, 6,000 evaluations per run. Each dot is an arm mean with a one-standard-deviation bar, the dotted line is the baseline mean, and the number beside a dot is its fitness difference from the baseline. The fitness and coverage axes are zoomed to the range of the arms so that the differences are visible; the sensor axis starts at zero.",
+    ),
 }
-# figures inserted after the paragraph that first mentions "Figure N"
-FIG_AFTER = {1: "Figure 1", 2: "Figure 2", 3: "Figure 3", 4: "Figure 4",
-             5: "Figure 5", 6: "Figure 6", 7: "Figure 7", 8: "Figure 8",
-             12: "Figure 12", 13: "Figure 13", 14: "Figure 14"}
+
+FIG_AFTER = {
+    1: "Figure 1",
+    2: "Figure 2",
+    3: "Figure 3",
+    4: "Figure 4",
+    5: "Figure 5",
+    6: "Figure 6",
+    7: "Figure 7",
+    8: "Figure 8",
+    12: "Figure 12",
+    13: "Figure 13",
+    14: "Figure 14",
+}
 EXTRA_FIGS = [("4.4", [9, 10, 11])]
 
 
@@ -46,6 +99,7 @@ def inline(t):
     t = "".join(x if x.startswith("<code>") else _sup(x) for x in parts)
     t = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", t)
     t = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", t)
+
     return t
 
 
@@ -56,6 +110,7 @@ def is_table(block):
 def parse_table(block, caption):
     rows = [l.strip() for l in block.strip().split("\n") if l.strip()]
     cells = []
+
     for r in rows:
         parts = [c.strip() for c in r.strip("|").split("|")]
         if all(re.fullmatch(r":?-{2,}:?", c) for c in parts if c):
@@ -63,17 +118,24 @@ def parse_table(block, caption):
         cells.append(parts)
     head, body = cells[0], cells[1:]
     out = ['<table>']
+
     if caption:
         out.append(f"<caption>{caption}</caption>")
     out.append("<thead><tr>" + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead>")
     out.append("<tbody>")
+
     for row in body:
         tds = []
         for c in row:
-            cls = ' class="n"' if re.fullmatch(r"[\d\s,./%+\-\[\]±]+", c) and re.search(r"\d", c) else ""
+            cls = (
+                ' class="n"'
+                if re.fullmatch(r"[\d\s,./%+\-\[\]±]+", c) and re.search(r"\d", c)
+                else ""
+            )
             tds.append(f"<td{cls}>{inline(c)}</td>")
         out.append("<tr>" + "".join(tds) + "</tr>")
     out.append("</tbody></table>")
+
     return "\n".join(out)
 
 
@@ -83,34 +145,44 @@ TALL = {"diagram_ga_flow.png", "diagram_ma_flow.png"}
 def figure_html(n):
     f, cap = FIGCAP[n]
     cls = "tall" if f in TALL else ("gui" if n == 1 else "")
-    return (f'<figure id="fig{n}" class="{cls}"><img src="../../images/{f}" alt="Figure {n}">'
-            f'<figcaption><span class="capnum">Figure {n}.</span> {inline(cap)}</figcaption></figure>')
+
+    return (
+        f'<figure id="fig{n}" class="{cls}"><img src="../../images/{f}" alt="Figure {n}">'
+        f'<figcaption><span class="capnum">Figure {n}.</span> {inline(cap)}</figcaption></figure>'
+    )
 
 
 def main():
     md = MD.read_text()
     lines = md.split("\n")
-    # drop the draft banner and the markdown title block (the title page carries them)
+
     body_start = next(i for i, l in enumerate(lines) if l.startswith("## 1."))
     lines = lines[body_start:]
 
     blocks, cur, fence = [], [], False
+
     for line in lines:
         if line.strip().startswith("```"):
-            if fence:                      # closing fence: close the code block
-                blocks.append("\n".join(cur)); cur = []; fence = False
-            else:                          # opening fence: close any paragraph first
+            if fence:
+                blocks.append("\n".join(cur))
+                cur = []
+                fence = False
+            else:
                 if cur:
-                    blocks.append("\n".join(cur)); cur = []
-                cur = [line]; fence = True
+                    blocks.append("\n".join(cur))
+                    cur = []
+                cur = [line]
+                fence = True
             continue
         if fence:
             cur.append(line)
         elif line.strip() == "":
             if cur:
-                blocks.append("\n".join(cur)); cur = []
+                blocks.append("\n".join(cur))
+                cur = []
         else:
             cur.append(line)
+
     if cur:
         blocks.append("\n".join(cur))
 
@@ -120,6 +192,7 @@ def main():
     fig_n = tab_n = 0
     sec = None
     i = 0
+
     while i < len(blocks):
         b = blocks[i]
         st = b.strip()
@@ -131,7 +204,7 @@ def main():
             continue
         m = re.fullmatch(r"\*Figure (\d+)\. (.+)\*", st)
         if m:
-            i += 1  # replaced by the real figure element
+            i += 1
             continue
         if re.fullmatch(r"-{3,}", st):
             i += 1
@@ -158,7 +231,9 @@ def main():
             inner = b.split("\n")[1:]
             while inner and inner[-1].strip().startswith("```"):
                 inner = inner[:-1]
-            body.append('<pre class="code"><code>' + html.escape("\n".join(inner)) + "</code></pre>")
+            body.append(
+                '<pre class="code"><code>' + html.escape("\n".join(inner)) + "</code></pre>"
+            )
             i += 1
             continue
 
@@ -181,7 +256,8 @@ def main():
                 lines = [l.strip() for l in blocks[i].split("\n") if l.strip()]
                 if not lines or not all(l.startswith("- ") for l in lines):
                     break
-                items += [l[2:] for l in lines]; i += 1
+                items += [l[2:] for l in lines]
+                i += 1
             body.append("<ul>" + "".join(f"<li>{inline(x)}</li>" for x in items) + "</ul>")
             continue
 
@@ -191,11 +267,11 @@ def main():
                 lines = [l.strip() for l in blocks[i].split("\n") if l.strip()]
                 if not lines or not all(re.match(r"^\d+\. ", l) for l in lines):
                     break
-                items += [re.sub(r"^\d+\. ", "", l) for l in lines]; i += 1
+                items += [re.sub(r"^\d+\. ", "", l) for l in lines]
+                i += 1
             body.append("<ol>" + "".join(f"<li>{inline(x)}</li>" for x in items) + "</ol>")
             continue
 
-        # paragraph
         text = " ".join(b.split("\n"))
         cls = ""
         if re.match(r"^\[\d+\] ", text):
@@ -205,13 +281,15 @@ def main():
             if n in fig_seen:
                 continue
             if re.search(mention + r"(?![0-9])", text):
-                body.append(figure_html(n)); fig_seen.add(n)
+                body.append(figure_html(n))
+                fig_seen.add(n)
                 lof.append((n, FIGCAP[n][1], f"fig{n}"))
         for secid, nums in list(pending_extra.items()):
             if sec == secid:
                 for n in nums:
                     if n not in fig_seen:
-                        body.append(figure_html(n)); fig_seen.add(n)
+                        body.append(figure_html(n))
+                        fig_seen.add(n)
                         lof.append((n, FIGCAP[n][1], f"fig{n}"))
                 del pending_extra[secid]
         i += 1
@@ -219,15 +297,18 @@ def main():
     toc_html = "".join(
         f'<tr class="toc{lvl}"><td class="tt"><a href="#{hid}">{html.escape(txt)}</a></td>'
         f'<td class="pg"><a href="#{hid}"></a></td></tr>'
-        for lvl, txt, hid in toc)
+        for lvl, txt, hid in toc
+    )
     lof_html = "".join(
         f'<tr><td class="tt"><a href="#{hid}"><span class="num">Figure {n}.</span> {inline(c)}</a></td>'
         f'<td class="pg"><a href="#{hid}"></a></td></tr>'
-        for n, c, hid in sorted(lof))
+        for n, c, hid in sorted(lof)
+    )
     lot_html = "".join(
         f'<tr><td class="tt"><a href="#{hid}"><span class="num">Table {n}.</span> {inline(c)}</a></td>'
         f'<td class="pg"><a href="#{hid}"></a></td></tr>'
-        for n, c, hid in sorted(lot))
+        for n, c, hid in sorted(lot)
+    )
 
     TEAM = [
         ("Hassan Ashraf Hassan Elsaadawy", "212400301", "3", "AI"),
@@ -243,7 +324,8 @@ def main():
         f'<td class="id" dir="ltr">{sid}</td>'
         f'<td class="lvl">{lvl}</td>'
         f'<td class="dep">{dep}</td></tr>'
-        for k, (nm, sid, lvl, dep) in enumerate(TEAM, 1))
+        for k, (nm, sid, lvl, dep) in enumerate(TEAM, 1)
+    )
 
     html_doc = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>{TITLE}</title>
@@ -355,6 +437,7 @@ table.toctab td.pg a::after {{ content: target-counter(attr(href), page); }}
 
     (HERE / "report.html").write_text(html_doc)
     from weasyprint import HTML
+
     HTML(string=html_doc, base_url=str(HERE)).write_pdf(str(OUT))
     print("wrote", OUT, "figures:", len(lof), "tables:", len(lot), "toc:", len(toc))
 
