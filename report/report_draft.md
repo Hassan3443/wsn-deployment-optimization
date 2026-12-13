@@ -265,7 +265,7 @@ Neither baseline has a seed, so they appear once in each table, and neither is a
 
 ### 3.7 One code base
 
-Everything above is a single Python program, and Table 1 maps it. It needs NumPy, Matplotlib and the standard library's Tkinter to run, and SciPy for the statistics in the analysis script only, so the GUI and the search need nothing beyond those three, and the file boundaries follow the algorithm boundaries. The suite in `tests/` runs in about forty seconds and its fifteen tests pass (`python -m unittest discover -s tests`), covering coverage, connectivity, fitness accounting, the operators, line-of-sight symmetry and the initial-population count.
+Everything above is a single Python program, and Table 1 maps it. It needs NumPy, Matplotlib and the standard library's Tkinter to run, and SciPy only in the two scripts that are not part of the search: the statistics in the analysis script and the MILP in the exact-optimum script. The GUI and the search need nothing beyond those three, and the file boundaries follow the algorithm boundaries. The suite in `tests/` runs in about forty seconds and its fifteen tests pass (`python -m unittest discover -s tests`), covering coverage, connectivity, fitness accounting, the operators, line-of-sight symmetry and the initial-population count.
 
 *Table 1. The code base: one file per responsibility.*
 
@@ -291,6 +291,10 @@ run sit outside the classes. The mixin is drawn as a mixin, not as a superclass,
 the code does.
 
 *Figure 7. The classes as they exist in the code: composition where one object owns another, the MA mixin overriding the GA's local-search hook, and the module functions that drive a run.*
+
+### 3.7.1 Development platform
+
+Everything in this report was built and run on one machine, and the numbers depend on knowing which. The language is Python 3.10.12 on Ubuntu 22.04.5 LTS, on a single CPU core, with NumPy 2.2.6, Matplotlib 3.10.9 and SciPy 1.15.3 installed. Tkinter comes from the standard library and is used only by the GUI. SciPy is used by two scripts rather than by the search: the analysis script takes the paired Wilcoxon, Mann-Whitney and Fisher tests and the bootstrap intervals from its statistics module, and the exact-optimum script takes the MILP solver for the model of section 3.8.7 from its optimise module. The GUI and the two search methods therefore need NumPy and the standard library alone. Every wall time reported in section 4 was measured on that one core, in the sessions the runs were made in, which is why section 4.6 treats them as indicative rather than as a benchmark.
 
 ### 3.8 An exact relay search, and where backtracking belongs
 

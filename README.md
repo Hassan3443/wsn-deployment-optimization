@@ -107,7 +107,7 @@ Run it with `python experiments/backtracking_relays.py`, which writes
 
 ```bash
 pip install -r requirements.txt
-python -m unittest discover tests      # 8 tests
+python -m unittest discover tests      # 15 tests
 python gui.py                          # the desktop interface
 python main.py [seed]                  # one GA and one MA run
 python experiments/run_experiments.py  # all runs (resumable, about 1.5 h on one core, resumable)
@@ -250,12 +250,12 @@ highest fitness, which is a selection and not a typical run.
 
 | # | File | What it does | Owner |
 |---|------|--------------|-------|
-| 1 | `wsn/terrain.py`, `wsn/config.py` | terrains, LoS, coverage precomputation, parameters | _name_ |
-| 2 | `wsn/model.py` | individual, coverage, connectivity, fitness | _name_ |
-| 3 | `wsn/ga.py` | the genetic algorithm | _name_ |
-| 4 | `wsn/ma.py` | the memetic local search | _name_ |
-| 5 | `wsn/baselines.py`, `experiments/` | baselines, experiments, statistics | _name_ |
-| 6 | `wsn/plots.py`, `main.py`, `tests/`, report | plots, runner, tests, documentation | _name_ |
+| 1 | `wsn/terrain.py`, `wsn/config.py` | terrains, LoS, coverage precomputation, parameters | Basem Hesham Essam El-Din Mostafa |
+| 2 | `wsn/model.py` | individual, coverage, connectivity, fitness | Youssef Mohamed Abdel-Alim |
+| 3 | `wsn/ga.py` | the genetic algorithm | Amr Ahmed Mohamed |
+| 4 | `wsn/ma.py` | the memetic local search | Hassan Ashraf Hassan Elsaadawy |
+| 5 | `wsn/baselines.py`, `experiments/` | baselines, experiments, statistics | Anton Magdy Samy Gad |
+| 6 | `wsn/plots.py`, `main.py`, `tests/`, report | plots, runner, tests, documentation | Ahmed Hesham Mohamed Fathy |
 
 Files added since the first version of this README:
 
