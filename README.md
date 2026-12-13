@@ -248,7 +248,7 @@ highest fitness, which is a selection and not a typical run.
 
 ## Project structure and team split
 
-| # | File | What it does | Owner |
+| # | File | What it does | Responsible |
 |---|------|--------------|-------|
 | 1 | `wsn/terrain.py`, `wsn/config.py` | terrains, LoS, coverage precomputation, parameters | Basem Hesham Essam El-Din Mostafa |
 | 2 | `wsn/model.py` | individual, coverage, connectivity, fitness | Youssef Mohamed Abdel-Alim |

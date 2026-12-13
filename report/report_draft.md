@@ -761,17 +761,17 @@ What the work does not establish should be as clear as what it does. It does not
 
 Six people, one area each, following the study division the team wrote when the work was split.
 
-**Basem Hesham Essam El-Din Mostafa (212400204)** owned the terrain: the grid and its coordinate convention, the obstacle rectangles, the line-of-sight test and its cache, the three terrains and the per-cell coverage precomputation, and the configuration file that every other part reads its parameters from.
+**Basem Hesham Essam El-Din Mostafa (212400204)** was responsible for the terrain: the grid and its coordinate convention, the obstacle rectangles, the line-of-sight test and its cache, the three terrains and the per-cell coverage precomputation, and the configuration file that every other part reads its parameters from.
 
-**Youssef Mohamed Abdel-Alim (212300551)** owned the model: the individual and its fixed pool of slots, the coverage and connectivity computations, the connected components, and the fitness function the whole comparison rests on.
+**Youssef Mohamed Abdel-Alim (212300551)** was responsible for the model: the individual and its fixed pool of slots, the coverage and connectivity computations, the connected components, and the fitness function the whole comparison rests on.
 
-**Amr Ahmed Mohamed (212130620)** owned the genetic algorithm: initialisation from the jittered grid, tournament selection, uniform crossover, the two mutation operators, the obstacle repair, survivor selection, and the evaluation accounting that keeps the budget honest.
+**Amr Ahmed Mohamed (212130620)** was responsible for the genetic algorithm: initialisation from the jittered grid, tournament selection, uniform crossover, the two mutation operators, the obstacle repair, survivor selection, and the evaluation accounting that keeps the budget honest.
 
-**Hassan Ashraf Hassan Elsaadawy (212400301)** owned the memetic algorithm: the coverage and connectivity repairs, the nudge, the acceptance and write-back rule, the mixin that attaches the local search to the GA, and the parameter grid that measures the two local-search settings.
+**Hassan Ashraf Hassan Elsaadawy (212400301)** was responsible for the memetic algorithm: the coverage and connectivity repairs, the nudge, the acceptance and write-back rule, the mixin that attaches the local search to the GA, and the parameter grid that measures the two local-search settings.
 
-**Anton Magdy Samy Gad (212400179)** owned the baselines and the experiments: random search, greedy set cover and redundancy pruning, the experiment runner and its resumable store, the paired tests, the bootstrap intervals and the sensitivity study, and the exact relay search of section 3.8. The same area covers the two experiments added after the first draft: the mixed-integer model of section 3.8.7 and the branch-and-bound verification of its optimum on the reduced instance, and the tuned GA and tuned MA runs of section 4.3 with the sweep the three settings were selected from.
+**Anton Magdy Samy Gad (212400179)** was responsible for the baselines and the experiments: random search, greedy set cover and redundancy pruning, the experiment runner and its resumable store, the paired tests, the bootstrap intervals and the sensitivity study, and the exact relay search of section 3.8. The same area covers the two experiments added after the first draft: the mixed-integer model of section 3.8.7 and the branch-and-bound verification of its optimum on the reduced instance, and the tuned GA and tuned MA runs of section 4.3 with the sweep the three settings were selected from.
 
-**Ahmed Hesham Mohamed Fathy (212231148)** owned the delivery: the deployment and convergence plots, the diagrams, the GUI, the headless single-run core, the unit tests, and the assembly of this report.
+**Ahmed Hesham Mohamed Fathy (212231148)** was responsible for the delivery: the deployment and convergence plots, the diagrams, the GUI, the headless single-run core, the unit tests, and the assembly of this report.
 
 The work met in one repository with one module per area, and every table in section 4 is regenerated from `experiments/results.json`, so a change in one area shows up in the numbers the others report rather than in a private copy.
 
