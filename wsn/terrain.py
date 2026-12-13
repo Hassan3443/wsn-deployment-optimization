@@ -1,13 +1,5 @@
-"""Terrain: 2D grid, obstacles, line-of-sight, distances (member 1).
+"""Terrain: 2D grid, obstacles, line-of-sight, distances (member 1)."""
 
-The terrain is a square grid, origin at the lower left (x to the right, y up).
-Obstacles are axis-aligned rectangles that block both sensing and
-communication line-of-sight (LoS). Sensors sit on integer grid cells.
-LoS between two cells is checked by sampling the segment between them
-(4 samples per cell, rounded half up) and testing whether any sample lies in an
-obstacle cell. The endpoints are put in a fixed order first, so los(p, q) is
-always equal to los(q, p).
-"""
 import math
 import numpy as np
 
@@ -17,11 +9,13 @@ class Terrain:
         self.size = size
         self.name = name
         self.base = (int(base[0]), int(base[1]))
-        # obstacles: list of (x0, y0, x1, y1), inclusive lower / exclusive upper
+
         self.obstacles = obstacles or []
         self._blocked = np.zeros((size, size), dtype=bool)
-        for (x0, y0, x1, y1) in self.obstacles:
+
+        for x0, y0, x1, y1 in self.obstacles:
             self._blocked[y0:y1, x0:x1] = True
+
         if self.in_obstacle(*self.base):
             raise ValueError("base station inside an obstacle")
         self._cov_lists = None
@@ -31,14 +25,21 @@ class Terrain:
 
     def in_obstacle(self, x, y):
         x, y = int(x), int(y)
+
         if not (0 <= x < self.size and 0 <= y < self.size):
             return True
+
         return bool(self._blocked[y, x])
 
     def free_cells(self):
         if self._free is None:
-            self._free = [(x, y) for y in range(self.size) for x in range(self.size)
-                          if not self._blocked[y, x]]
+            self._free = [
+                (x, y)
+                for y in range(self.size)
+                for x in range(self.size)
+                if not self._blocked[y, x]
+            ]
+
         return self._free
 
     def n_free(self):
@@ -52,10 +53,12 @@ class Terrain:
         """True if the straight segment p-q crosses no obstacle cell."""
         p = (int(p[0]), int(p[1]))
         q = (int(q[0]), int(q[1]))
+
         if p > q:
             p, q = q, p
         key = (p, q)
         hit = self._los_cache.get(key)
+
         if hit is not None:
             return hit
         steps = max(abs(q[0] - p[0]), abs(q[1] - p[1])) * 4 + 1
@@ -64,20 +67,17 @@ class Terrain:
         ys = np.floor(p[1] + t * (q[1] - p[1]) + 0.5).astype(int)
         ok = not bool(self._blocked[ys, xs].any())
         self._los_cache[key] = ok
+
         return ok
 
     def precompute_coverage(self, rs):
-        """For every free cell, the indices of cells a sensor there covers.
-
-        A cell is covered when it is within rs and has LoS to the sensor.
-        Every free cell covers itself, so every free cell is coverable and
-        100% coverage is always reachable in principle.
-        """
+        """For every free cell, the indices of cells a sensor there covers."""
         self._rs = rs
         lists = {}
         r = int(math.ceil(rs))
         free = self.free_cells()
-        for (x, y) in free:
+
+        for x, y in free:
             cells = []
             for yy in range(max(0, y - r), min(self.size, y + r + 1)):
                 for xx in range(max(0, x - r), min(self.size, x + r + 1)):
@@ -95,31 +95,55 @@ class Terrain:
 
 def default_terrain():
     """Terrain A, used for the main experiment: 100x100, 4 rectangular obstacles."""
-    return Terrain(size=100, name="A (4 blocks)", obstacles=[
-        (30, 20, 45, 40),   # block, lower middle-left
-        (60, 55, 80, 75),   # large block, upper right
-        (10, 60, 22, 78),   # wall, upper left
-        (55, 10, 70, 22),   # small block, lower right
-    ], base=(5, 5))
+
+    return Terrain(
+        size=100,
+        name="A (4 blocks)",
+        obstacles=[
+            (30, 20, 45, 40),
+            (60, 55, 80, 75),
+            (10, 60, 22, 78),
+            (55, 10, 70, 22),
+        ],
+        base=(5, 5),
+    )
 
 
 def corridor_terrain():
     """Terrain B: three long walls with gaps (corridor-like, strong shadows)."""
-    return Terrain(size=100, name="B (corridors)", obstacles=[
-        (25, 0, 30, 70),
-        (50, 30, 55, 100),
-        (75, 0, 80, 70),
-    ], base=(5, 5))
+
+    return Terrain(
+        size=100,
+        name="B (corridors)",
+        obstacles=[
+            (25, 0, 30, 70),
+            (50, 30, 55, 100),
+            (75, 0, 80, 70),
+        ],
+        base=(5, 5),
+    )
 
 
 def scattered_terrain():
     """Terrain C: ten small scattered blocks."""
-    return Terrain(size=100, name="C (scattered)", obstacles=[
-        (15, 15, 25, 25), (40, 10, 48, 18), (70, 15, 80, 25),
-        (10, 45, 18, 55), (35, 40, 45, 50), (60, 45, 68, 55),
-        (85, 45, 93, 55), (20, 75, 30, 85), (50, 75, 60, 85),
-        (75, 78, 85, 88),
-    ], base=(5, 5))
+
+    return Terrain(
+        size=100,
+        name="C (scattered)",
+        obstacles=[
+            (15, 15, 25, 25),
+            (40, 10, 48, 18),
+            (70, 15, 80, 25),
+            (10, 45, 18, 55),
+            (35, 40, 45, 50),
+            (60, 45, 68, 55),
+            (85, 45, 93, 55),
+            (20, 75, 30, 85),
+            (50, 75, 60, 85),
+            (75, 78, 85, 88),
+        ],
+        base=(5, 5),
+    )
 
 
 TERRAINS = {"A": default_terrain, "B": corridor_terrain, "C": scattered_terrain}
