@@ -1,6 +1,7 @@
-"""Tests for the per-generation trace, the steady-state survivor mode and the
-GUI's headless core (wsn/run_single.py).  python -m unittest discover tests"""
+"""Tests for the per-generation trace, the steady-state survivor mode and the GUI's headless core."""
+
 import os, sys, unittest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
 from wsn.terrain import Terrain
@@ -13,12 +14,14 @@ from wsn import run_single
 def small():
     t = Terrain(size=30, obstacles=[(10, 10, 16, 20)], base=(2, 2))
     t.precompute_coverage(6)
+
     return WSNModel(t, rs=6, rc=9, n_max=20)
 
 
 class TraceTests(unittest.TestCase):
     def test_generation_trace_is_one_point_per_generation(self):
         m = small()
+
         for cls in (GA, make_ma_class()):
             a = cls(m, pop_size=8, budget=400, n_start=10, seed=1)
             a.run()
@@ -35,6 +38,7 @@ class TraceTests(unittest.TestCase):
 
     def test_steady_state_survivors_run_and_respect_the_budget(self):
         m = small()
+
         for cls in (GA, make_ma_class()):
             a = cls(m, pop_size=8, budget=300, n_start=10, seed=4, survivor="steady")
             best, sc = a.run()
@@ -48,7 +52,7 @@ class TraceTests(unittest.TestCase):
         base.run()
         often = make_ma_class()(m, pop_size=8, budget=400, n_start=10, seed=5, ls_every=1)
         often.run()
-        # more local-search calls spend more evaluations per generation
+
         self.assertLess(often.generations, base.generations)
 
 
@@ -63,20 +67,49 @@ class RunSingleTests(unittest.TestCase):
 
     def test_run_one_returns_the_metrics_the_gui_shows(self):
         res = run_single.run_one(terrain="A", method="GA", budget=400, pop_size=10, seed=0)
-        for key in ("fitness", "coverage", "connectivity", "sensors", "generations",
-                    "seconds", "gen_trace", "model", "individual"):
+
+        for key in (
+            "fitness",
+            "coverage",
+            "connectivity",
+            "sensors",
+            "generations",
+            "seconds",
+            "gen_trace",
+            "model",
+            "individual",
+        ):
             self.assertIn(key, res)
         self.assertEqual(len(res["gen_trace"]), res["generations"] + 1)
         text = run_single.format_summary(res)
+
         for token in ("fitness", "coverage", "connected", "sensors", "generations", "wall time"):
             self.assertIn(token, text)
 
     def test_run_one_accepts_a_non_default_instance(self):
-        a = run_single.run_one(terrain="C", method="MA", budget=400, pop_size=10,
-                               seed=0, rs=12, rc=14, ls_every=2, ls_rounds=3)
-        b = run_single.run_one(terrain="C", method="MA", budget=400, pop_size=10,
-                               seed=0, rs=8, rc=20, ls_every=2, ls_rounds=3)
-        self.assertNotEqual(a["fitness"], b["fitness"])   # the inputs really change the run
+        a = run_single.run_one(
+            terrain="C",
+            method="MA",
+            budget=400,
+            pop_size=10,
+            seed=0,
+            rs=12,
+            rc=14,
+            ls_every=2,
+            ls_rounds=3,
+        )
+        b = run_single.run_one(
+            terrain="C",
+            method="MA",
+            budget=400,
+            pop_size=10,
+            seed=0,
+            rs=8,
+            rc=20,
+            ls_every=2,
+            ls_rounds=3,
+        )
+        self.assertNotEqual(a["fitness"], b["fitness"])
 
 
 if __name__ == "__main__":
