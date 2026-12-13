@@ -117,6 +117,13 @@ python experiments/run_sensitivity.py         # one-factor-at-a-time study
 python experiments/analyze_sensitivity.py     # its tables (experiments/sensitivity.md)
 ```
 
+`requirements.txt` pins what the results in the report were produced with, on Python 3.10.12.
+On a newer Python, 3.14 for example, those pinned versions have no wheels and pip tries to build
+them from source, which stops at the Fortran compiler. The GUI, `main.py` and the search need only
+NumPy and Matplotlib, so install current versions of those two unpinned and skip the file. SciPy is
+needed only by `experiments/analyze.py`, `experiments/analyze_sensitivity.py` and
+`experiments/exact_optimum.py`.
+
 Terrain A: 20 seeds for GA and MA, 6 to 8 seeds for the variants (random-init GA/MA,
 unguided MA, random search), because one run takes about a minute on one core.
 Terrains B and C: 5 seeds for GA and MA. GA, MA and random search use exactly the same
